@@ -113,27 +113,38 @@ function grades(pre){SI=-1;CUR='';const G=DONE._grades||(DONE._grades={});let ci
   document.getElementById('gr').innerHTML=h}
  form()}
 const fx2=v=>String(Math.round(v*100)/100);
+/* العدد مع المعدود: 1 درس، 2 درسان... 3–10 دروس، 11+ درسًا */
+const cnt=(n,one,few,many)=>n===1?one+' واحد':n===2?(one==='درس'?'درسان':'سؤالان'):`${n} ${n<=10?few:many}`;
 
 /* الاستعداد لامتحان: يختار الطالب الامتحان والفصول التي حددها المعلم */
 let EXAM=null;
-function examSetup(){const sj=SUBJ[SI],sci=isSci(CUR),n=UNITS.length,half=Math.ceil(n/2);
- const kinds=[['1','الامتحان الأول',25,15,UNITS.map((_,i)=>i<half)],['2','الامتحان الثاني',25,15,UNITS.map((_,i)=>i>=half)],['f',sci?'الامتحان النهائي (النظري)':'الامتحان النهائي',sci?40:60,30,UNITS.map(()=>true)]];
+function examSetup(){const sj=SUBJ[SI],sci=isSci(CUR);
+ /* كل الدروس المكتوبة بالترتيب. الافتراضي: الأول ≈ أول 40% من الدروس، الثاني ≈ الـ 40% التالية، النهائي = الكل (والطالب يعدّل حسب معلمه) */
+ const all=order(),N=all.length,a=Math.round(N*.4),b=Math.round(N*.8);
+ const kinds=[['1','الامتحان الأول',25,15,all.slice(0,a)],['2','الامتحان الثاني',25,15,all.slice(a,b)],['f',sci?'الامتحان النهائي (النظري)':'الامتحان النهائي',sci?40:60,30,all]];
  let k=0;
  go(`${back('#/'+SI,sj[1])}<h1 class="h1">📝 استعد لامتحان <small>${sj[1]}</small></h1>
- <p class="sub">اختر الامتحان، ثم حدد الفصول التي قال معلمك إنها مقررة. ستحصل على اختبار تدريبي من هذه الفصول فقط، ونتيجتك محسوبة من درجة الامتحان الحقيقية.</p>
+ <p class="sub">اختر الامتحان، ثم حدد الدروس التي قال معلمك إنها مقررة (اضغط على اسم الفصل لتحديد كل دروسه). ستحصل على اختبار تدريبي من هذه الدروس فقط، ونتيجتك محسوبة من درجة الامتحان الحقيقية.</p>
  <div class="seg" id="ek">${kinds.map((x,i)=>`<button class="sbtn${i===0?' on':''}" data-i="${i}" type="button">${x[1]} <small>(من ${x[2]})</small></button>`).join('')}</div>
  <div class="ex-units" id="eu"></div><button class="btn" id="eg">ابدأ الاختبار التدريبي</button><p class="sub" id="en"></p>`);
  const eu=document.getElementById('eu'),en=document.getElementById('en');
- function units(){const sel=kinds[k][4];eu.innerHTML=UNITS.map((u,i)=>`<label class="chk"><input type="checkbox" data-i="${i}"${sel[i]?' checked':''}> ${u.name}</label>`).join('');eu.querySelectorAll('input').forEach(c=>c.onchange=count);count()}
- function pick(){return [...eu.querySelectorAll('input')].filter(c=>c.checked).map(c=>+c.dataset.i)}
- function pool(us){return us.flatMap(ui=>{const u=UNITS[ui];return (u.test||[]).concat(u.lessons.flatMap(([id])=>qsOf(CUR,id)))})}
- function count(){const p=pool(pick()).length;en.textContent=p?`في هذه الفصول ${p} سؤالًا، وسيأتيك ${Math.min(p,kinds[k][3])} منها عشوائيًا.`:'اختر فصلًا واحدًا على الأقل.'}
+ function units(){const sel=new Set(kinds[k][4]);
+  eu.innerHTML=UNITS.map((u,ui)=>{const ls=u.lessons.filter(([id])=>has(id));if(!ls.length)return '';
+   return `<div class="ex-u"><label class="chk u"><input type="checkbox" data-u="${ui}"> <b>${u.name}</b></label>${ls.map(([id,t])=>`<label class="chk l"><input type="checkbox" data-l="${id}" data-u="${ui}"${sel.has(id)?' checked':''}> <span class="n">${id}</span> ${t}</label>`).join('')}</div>`}).join('');
+  eu.querySelectorAll('input[data-l]').forEach(c=>c.onchange=sync);
+  eu.querySelectorAll('input:not([data-l])').forEach(c=>c.onchange=()=>{eu.querySelectorAll(`input[data-l][data-u="${c.dataset.u}"]`).forEach(x=>x.checked=c.checked);sync()});sync()}
+ /* مربع الفصل: محدد إذا كانت كل دروسه محددة، ونصف محدد إذا كان بعضها */
+ function sync(){eu.querySelectorAll('input:not([data-l])').forEach(c=>{const ls=[...eu.querySelectorAll(`input[data-l][data-u="${c.dataset.u}"]`)],n=ls.filter(x=>x.checked).length;c.checked=n===ls.length;c.indeterminate=n>0&&n<ls.length});count()}
+ function pick(){return [...eu.querySelectorAll('input[data-l]')].filter(c=>c.checked).map(c=>c.dataset.l)}
+ /* أسئلة الدروس المحددة + أسئلة تقويم الفصل إذا حُدد الفصل كاملًا */
+ function pool(ids){const s=new Set(ids);return UNITS.flatMap(u=>{const ls=u.lessons.map(l=>l[0]).filter(has),full=ls.length&&ls.every(id=>s.has(id));return (full?u.test||[]:[]).concat(ls.filter(id=>s.has(id)).flatMap(id=>qsOf(CUR,id)))})}
+ function count(){const ids=pick(),p=pool(ids).length;en.textContent=p?`${k===2&&ids.length===all.length?'النهائي يشمل المنهج كاملًا: ':''}اخترت ${cnt(ids.length,'درس','دروس','درسًا')} فيها ${cnt(p,'سؤال','أسئلة','سؤالًا')}، وسيأتيك ${cnt(Math.min(p,kinds[k][3]),'سؤال','أسئلة','سؤالًا')} منها عشوائيًا.`:'اختر درسًا واحدًا على الأقل.'}
  document.querySelectorAll('#ek .sbtn').forEach(b=>b.onclick=()=>{k=+b.dataset.i;document.querySelectorAll('#ek .sbtn').forEach(x=>x.classList.toggle('on',x===b));units()});
- document.getElementById('eg').onclick=()=>{const us=pick(),p=pool(us);if(!p.length)return;const x=kinds[k];
-  EXAM={si:SI,name:x[1],max:x[2],list:shuf(p).slice(0,x[3]),units:us.map(i=>UNITS[i].name.split(':')[0]).join('، ')};nav('#/'+SI+'/exam/go')};
+ document.getElementById('eg').onclick=()=>{const ids=pick(),p=pool(ids);if(!p.length)return;const x=kinds[k];
+  EXAM={si:SI,name:x[1],max:x[2],list:shuf(p).slice(0,x[3]),units:k===2&&ids.length===all.length?'المنهج كاملًا':ids.length>6?`${cnt(ids.length,'درس','دروس','درسًا')} (${ids[0]} – ${ids[ids.length-1]})`:'الدروس '+ids.join('، ')};nav('#/'+SI+'/exam/go')};
  units()}
 function examGo(){if(!EXAM||EXAM.si!==SI)return examSetup();
- quizPage('exam',EXAM.name,SUBJ[SI][1],EXAM.list.map(q=>Object.assign({},q)),`${EXAM.list.length} سؤالًا من: ${EXAM.units}. في النهاية تظهر درجتك من ${EXAM.max}.`);VIEW.scale=EXAM.max}
+ quizPage('exam',EXAM.name,SUBJ[SI][1],EXAM.list.map(q=>Object.assign({},q)),`${cnt(EXAM.list.length,'سؤال','أسئلة','سؤالًا')} من: ${EXAM.units}. في النهاية تظهر درجتك من ${EXAM.max}.`);VIEW.scale=EXAM.max}
 const nav=h=>{location.hash=h};
 
 /* ---------------- بعد الإجابة ---------------- */
