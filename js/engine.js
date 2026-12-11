@@ -25,6 +25,9 @@ const shuf=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
    ============================================================ */
 let QZ;
 function quizHTML(list){
+ /* خلط ترتيب الخيارات في كل مرة حتى لا يُحفظ موقع الإجابة الصحيحة
+    (إلا إذا كان بين الخيارات «مما سبق» لأن ترتيبها مقصود) */
+ list=list.map(it=>{if(it.options.some(o=>/سبق|above/i.test(o)))return it;const idx=shuf(it.options.map((_,i)=>i));return Object.assign({},it,{options:idx.map(i=>it.options[i]),answer:idx.indexOf(it.answer)})});
  QZ={list,ans:{}};
  return `<div class="quiz">${list.map((it,qi)=>`<div class="q" id="q${qi}"><div class="qt"><span>${qi+1}</span>${it.q}</div>
   ${it.options.map((o,i)=>`<button class="opt" onclick="answer(${qi},${i})">${o}</button>`).join('')}<div class="why"></div></div>`).join('')}

@@ -44,6 +44,7 @@ function home(){
  ${last&&last.h?`<a class="resume" href="${last.h}">أكمل من حيث توقفت: <b>${last.t}</b></a>`:''}
  <div class="grid">${SUBJ.map((s,i)=>{const S=SUBJECTS[s[0]];let n=0,d=0;if(S)S.units.forEach(u=>u.lessons.forEach(([id])=>{if(S.lessons[id]&&S.lessons[id].cards){n++;if(DONE[s[0]+':'+id])d++}}));
   return `<a class="card" href="#/${i}"><span class="e">${s[2]}</span><b>${s[1]}</b><small>${s[0]}${n?` • ${d}/${n} درس`:''}</small>${n?`<span class="bar"><i style="width:${d/n*100}%"></i></span>`:''}</a>`}).join('')}</div>
+ <p class="foot">📱 ثبّت الموقع على جوالك: من قائمة المتصفح اختر «إضافة إلى الشاشة الرئيسية»، ويعمل بعدها حتى بدون إنترنت.</p>
  <p class="foot">المحتوى مكتوب بأسلوبنا ويتبع خطة المحتوى الدراسي الرسمية لوزارة التربية والتعليم – مملكة البحرين.</p>`)}
 
 function find(v){const out=document.getElementById('found');v=norm(v.trim());if(v.length<2){out.innerHTML='';return}
