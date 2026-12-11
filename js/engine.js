@@ -27,18 +27,24 @@ let QZ;
 function quizHTML(list){
  /* خلط ترتيب الخيارات في كل مرة حتى لا يُحفظ موقع الإجابة الصحيحة
     (إلا إذا كان بين الخيارات «مما سبق» لأن ترتيبها مقصود) */
- list=list.map(it=>{if(it.options.some(o=>/سبق|above/i.test(o)))return it;const idx=shuf(it.options.map((_,i)=>i));return Object.assign({},it,{options:idx.map(i=>it.options[i]),answer:idx.indexOf(it.answer)})});
+ list=list.map(it=>{if(it.w||it.options.some(o=>/سبق|above/i.test(o)))return it;const idx=shuf(it.options.map((_,i)=>i));return Object.assign({},it,{options:idx.map(i=>it.options[i]),answer:idx.indexOf(it.answer)})});
  QZ={list,ans:{}};
- return `<div class="quiz">${list.map((it,qi)=>`<div class="q" id="q${qi}"><div class="qt"><span>${qi+1}</span>${it.q}</div>
-  ${it.options.map((o,i)=>`<button class="opt" onclick="answer(${qi},${i})">${o}</button>`).join('')}<div class="why"></div></div>`).join('')}
-  <div class="score" id="score"></div></div>`}
-function answer(qi,i){if(qi in QZ.ans)return;const it=QZ.list[qi],ok=i===it.answer;QZ.ans[qi]=ok;
- if(typeof onAnswer==='function')onAnswer(it,ok);
- const el=document.getElementById('q'+qi),bs=el.querySelectorAll('.opt');
- bs.forEach((b,j)=>{b.disabled=true;if(j===it.answer)b.classList.add('right');else if(j===i)b.classList.add('wrong')});
  const T=(a,e)=>typeof tr==='function'?tr(a,e):a;
- el.querySelector('.why').innerHTML=(ok?`<b>✔ ${T('صحيح.','Correct.')}</b> `:`<b>✘ ${T('خطأ.','Wrong.')}</b> `)+(it.why||'');
- const n=Object.keys(QZ.ans).length;
- if(n===QZ.list.length){const c=Object.values(QZ.ans).filter(Boolean).length;
-  document.getElementById('score').innerHTML=`${T('النتيجة','Score')}: <b>${c} / ${n}</b> <button class="btn sm" onclick="retry()">${T('أعد الأسئلة','Try again')}</button>`;
+ return `<div class="quiz">${list.map((it,qi)=>`<div class="q${it.w?' wq':''}" id="q${qi}"><div class="qt"><span>${qi+1}</span><div class="qx">${it.q}${it.w?` <em class="mk">[${it.m||2}]</em>`:''}</div></div>
+  ${it.w?`<p class="hint">${T('اكتب إجابتك على ورقة أولًا، ثم قارنها بالإجابة النموذجية.','Write your answer on paper first, then compare it with the model answer.')}</p><button class="btn sm ghost" onclick="showModel(${qi})">${T('أظهر الإجابة النموذجية','Show model answer')}</button><div class="model" hidden><div class="ma">${it.a}</div><div class="self">${T('كم تستحق إجابتك؟','How did you do?')} <button class="sbtn" onclick="answer(${qi},1)">✔ ${T('كاملة','Full marks')}</button><button class="sbtn" onclick="answer(${qi},.5)">½ ${T('جزئية','Partly')}</button><button class="sbtn" onclick="answer(${qi},0)">✘ ${T('خطأ','Wrong')}</button></div></div>`
+   :it.options.map((o,i)=>`<button class="opt" onclick="answer(${qi},${i})">${o}</button>`).join('')}<div class="why"></div></div>`).join('')}
+  <div class="score" id="score"></div></div>`}
+function showModel(qi){const el=document.getElementById('q'+qi);el.querySelector('.model').hidden=false;el.querySelector('.ghost').remove()}
+/* كل سؤال له درجة: الاختيار من متعدد 1، والسؤال المكتوب m (افتراضيًا 2).
+   في السؤال المكتوب i = نسبة ما يستحقه الطالب (1 أو ½ أو 0) */
+const pts=it=>it.w?(it.m||2):1;
+function answer(qi,i){if(qi in QZ.ans)return;const it=QZ.list[qi],T=(a,e)=>typeof tr==='function'?tr(a,e):a,el=document.getElementById('q'+qi);
+ const f=it.w?i:(i===it.answer?1:0);QZ.ans[qi]=f;
+ if(typeof onAnswer==='function')onAnswer(it,f===1);
+ if(it.w){el.querySelectorAll('.self .sbtn').forEach(b=>b.disabled=true);el.querySelector('.self').insertAdjacentHTML('beforeend',` <b>${f*pts(it)} / ${pts(it)}</b>`)}
+ else{el.querySelectorAll('.opt').forEach((b,j)=>{b.disabled=true;if(j===it.answer)b.classList.add('right');else if(j===i)b.classList.add('wrong')});
+  el.querySelector('.why').innerHTML=(f?`<b>✔ ${T('صحيح.','Correct.')}</b> `:`<b>✘ ${T('خطأ.','Wrong.')}</b> `)+(it.why||'')}
+ if(Object.keys(QZ.ans).length===QZ.list.length){
+  const n=QZ.list.reduce((s,q)=>s+pts(q),0),c=QZ.list.reduce((s,q,j)=>s+QZ.ans[j]*pts(q),0),r=x=>Math.round(x*2)/2;
+  document.getElementById('score').innerHTML=`${T('النتيجة','Score')}: <b>${r(c)} / ${n}</b> <button class="btn sm" onclick="retry()">${T('أعد الأسئلة','Try again')}</button>`;
   if(typeof quizDone==='function')quizDone(c,n)}}

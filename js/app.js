@@ -30,6 +30,9 @@ const norm=s=>strip(s).replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة
 
 /* أسئلة درس مع مرجع لكل سؤال (لحفظ الأخطاء) */
 const qsOf=(c,id)=>{const L=SUBJECTS[c].lessons[id];return (L&&L.questions||[]).map((q,i)=>Object.assign({},q,{k:c+'|'+id+'|'+i}))};
+/* الأسئلة المكتوبة (عرّف، علّل، احسب...) من js/written.js */
+const wsOf=(c,id)=>((typeof WRITTEN!=='undefined'&&WRITTEN[c]&&WRITTEN[c][id])||[]).map(q=>Object.assign({w:1},q));
+const allOf=(c,id)=>shuf(qsOf(c,id)).concat(wsOf(c,id));
 const byKey=k=>{const [c,id,i]=k.split('|');const L=SUBJECTS[c]&&SUBJECTS[c].lessons[id];return L&&L.questions[i]?Object.assign({},L.questions[i],{k}):null};
 
 function setSubject(i){if(SI===i)return true;const s=SUBJ[i];if(!s||!SUBJECTS[s[0]])return false;SI=i;CUR=s[0];UNITS=SUBJECTS[CUR].units;LESSONS=SUBJECTS[CUR].lessons;return true}
@@ -75,12 +78,12 @@ function lesson(id,tab){const L=LESSONS[id];if(!has(id))return list();VIEW={id,t
  DONE._last={h:base,t:title(id)+' – '+SUBJ[SI][1]};save();
  const [pa,na]=EN()?['← ',' →']:['→ ',' ←'];
  go(`${back('#/'+SI,SUBJ[SI][1])}<h1 class="h1">${title(id)} <small>${tr('الدرس','Lesson')} ${id}</small></h1>
- <div class="tabs"><a class="${tab!=='q'?'on':''}" href="${base}">${tr('التلخيص','Summary')}</a><a class="${tab==='q'?'on':''}" href="${base}/q">${tr('الأسئلة','Questions')} (${L.questions.length})</a></div>`+
+ <div class="tabs"><a class="${tab!=='q'?'on':''}" href="${base}">${tr('التلخيص','Summary')}</a><a class="${tab==='q'?'on':''}" href="${base}/q">${tr('الأسئلة','Questions')} (${L.questions.length+wsOf(CUR,id).length})</a></div>`+
  (tab!=='q'
   ?`${L.goals&&L.goals.length?`<div class="goals"><b>${tr('أهداف الدرس','Learning goals')}</b><ul>${L.goals.map(g=>`<li>${g}</li>`).join('')}</ul></div>`:''}
    <div class="sum">${L.cards.map(c=>`<section><h3>${c.title}</h3>${c.html}</section>`).join('')}${simOf(id)?simsHTML(CUR,id):''}</div>
-   <a class="btn" href="${base}/q">${tr('اختبر نفسك: '+L.questions.length+' أسئلة','Test yourself: '+L.questions.length+' questions')}</a>`
-  :quizHTML(shuf(qsOf(CUR,id))))+
+   <a class="btn" href="${base}/q">${tr('اختبر نفسك: '+(L.questions.length+wsOf(CUR,id).length)+' أسئلة','Test yourself: '+(L.questions.length+wsOf(CUR,id).length)+' questions')}</a>`
+  :quizHTML(allOf(CUR,id)))+
  `<div class="pn">${prev?`<a href="#/${SI}/${prev}">${pa}${title(prev)}</a>`:'<span></span>'}${next?`<a href="#/${SI}/${next}">${title(next)}${na}</a>`:''}</div>`)}
 
 function quizPage(id,h,sub,list,note){VIEW={id};
@@ -121,14 +124,16 @@ let EXAM=null;
 function examSetup(){const sj=SUBJ[SI],sci=isSci(CUR);
  /* كل الدروس المكتوبة بالترتيب. الافتراضي: الأول ≈ أول 40% من الدروس، الثاني ≈ الـ 40% التالية، النهائي = الكل (والطالب يعدّل حسب معلمه) */
  const all=order(),N=all.length,a=Math.round(N*.4),b=Math.round(N*.8);
- const kinds=[['1','الامتحان الأول',25,15,all.slice(0,a)],['2','الامتحان الثاني',25,15,all.slice(a,b)],['f',sci?'الامتحان النهائي (النظري)':'الامتحان النهائي',sci?40:60,30,all]];
- let k=0;
+ /* [رمز، الاسم، الدرجة، عدد أسئلة الاختيار، عدد الأسئلة المكتوبة، الدروس المحددة افتراضيًا] */
+ const kinds=[['1','الامتحان الأول',25,10,4,all.slice(0,a)],['2','الامتحان الثاني',25,10,4,all.slice(a,b)],['f',sci?'الامتحان النهائي (النظري)':'الامتحان النهائي',sci?40:60,20,7,all]];
+ let k=0;const F=EXAM_FORMAT[CUR];
  go(`${back('#/'+SI,sj[1])}<h1 class="h1">📝 استعد لامتحان <small>${sj[1]}</small></h1>
- <p class="sub">اختر الامتحان، ثم حدد الدروس التي قال معلمك إنها مقررة (اضغط على اسم الفصل لتحديد كل دروسه). ستحصل على اختبار تدريبي من هذه الدروس فقط، ونتيجتك محسوبة من درجة الامتحان الحقيقية.</p>
+ <p class="sub">اختر الامتحان، ثم حدد الدروس التي قال معلمك إنها مقررة (اضغط على اسم الفصل لتحديد كل دروسه). ستحصل على اختبار تدريبي من هذه الدروس فقط، فيه أسئلة اختيار وأسئلة مكتوبة مثل الامتحان الحقيقي، ونتيجتك محسوبة من درجته.</p>
+ ${F?`<details class="fmt"><summary>📋 كيف يأتي الامتحان النهائي؟</summary>${F}<p class="sub">حسب امتحان نهاية الفصل الثاني 2025/2026.</p></details>`:''}
  <div class="seg" id="ek">${kinds.map((x,i)=>`<button class="sbtn${i===0?' on':''}" data-i="${i}" type="button">${x[1]} <small>(من ${x[2]})</small></button>`).join('')}</div>
  <div class="ex-units" id="eu"></div><button class="btn" id="eg">ابدأ الاختبار التدريبي</button><p class="sub" id="en"></p>`);
  const eu=document.getElementById('eu'),en=document.getElementById('en');
- function units(){const sel=new Set(kinds[k][4]);
+ function units(){const sel=new Set(kinds[k][5]);
   eu.innerHTML=UNITS.map((u,ui)=>{const ls=u.lessons.filter(([id])=>has(id));if(!ls.length)return '';
    return `<div class="ex-u"><label class="chk u"><input type="checkbox" data-u="${ui}"> <b>${u.name}</b></label>${ls.map(([id,t])=>`<label class="chk l"><input type="checkbox" data-l="${id}" data-u="${ui}"${sel.has(id)?' checked':''}> <span class="n">${id}</span> ${t}</label>`).join('')}</div>`}).join('');
   eu.querySelectorAll('input[data-l]').forEach(c=>c.onchange=sync);
@@ -138,13 +143,30 @@ function examSetup(){const sj=SUBJ[SI],sci=isSci(CUR);
  function pick(){return [...eu.querySelectorAll('input[data-l]')].filter(c=>c.checked).map(c=>c.dataset.l)}
  /* أسئلة الدروس المحددة + أسئلة تقويم الفصل إذا حُدد الفصل كاملًا */
  function pool(ids){const s=new Set(ids);return UNITS.flatMap(u=>{const ls=u.lessons.map(l=>l[0]).filter(has),full=ls.length&&ls.every(id=>s.has(id));return (full?u.test||[]:[]).concat(ls.filter(id=>s.has(id)).flatMap(id=>qsOf(CUR,id)))})}
- function count(){const ids=pick(),p=pool(ids).length;en.textContent=p?`${k===2&&ids.length===all.length?'النهائي يشمل المنهج كاملًا: ':''}اخترت ${cnt(ids.length,'درس','دروس','درسًا')} فيها ${cnt(p,'سؤال','أسئلة','سؤالًا')}، وسيأتيك ${cnt(Math.min(p,kinds[k][3]),'سؤال','أسئلة','سؤالًا')} منها عشوائيًا.`:'اختر درسًا واحدًا على الأقل.'}
+ const wpool=ids=>ids.flatMap(id=>wsOf(CUR,id));
+ /* اختبار يشبه الحقيقي: أسئلة اختيار أولًا ثم أسئلة مكتوبة */
+ /* موضوع تعبير واحد فقط (السؤال الذي درجته 10 أو أكثر) */
+ const build=ids=>{const x=kinds[k],w=shuf(wpool(ids)),big=w.filter(q=>(q.m||2)>=10).slice(0,1),small=w.filter(q=>(q.m||2)<10);
+  return shuf(pool(ids)).slice(0,x[3]).concat(small.slice(0,x[4]-big.length),big)};
+ function count(){const ids=pick(),p=pool(ids).length+wpool(ids).length,n=build(ids).length;en.textContent=p?`${k===2&&ids.length===all.length?'النهائي يشمل المنهج كاملًا: ':''}اخترت ${cnt(ids.length,'درس','دروس','درسًا')} فيها ${cnt(p,'سؤال','أسئلة','سؤالًا')}، وسيأتيك ${cnt(n,'سؤال','أسئلة','سؤالًا')} منها عشوائيًا.`:'اختر درسًا واحدًا على الأقل.'}
  document.querySelectorAll('#ek .sbtn').forEach(b=>b.onclick=()=>{k=+b.dataset.i;document.querySelectorAll('#ek .sbtn').forEach(x=>x.classList.toggle('on',x===b));units()});
- document.getElementById('eg').onclick=()=>{const ids=pick(),p=pool(ids);if(!p.length)return;const x=kinds[k];
-  EXAM={si:SI,name:x[1],max:x[2],list:shuf(p).slice(0,x[3]),units:k===2&&ids.length===all.length?'المنهج كاملًا':ids.length>6?`${cnt(ids.length,'درس','دروس','درسًا')} (${ids[0]} – ${ids[ids.length-1]})`:'الدروس '+ids.join('، ')};nav('#/'+SI+'/exam/go')};
+ document.getElementById('eg').onclick=()=>{const ids=pick(),L=build(ids);if(!L.length)return;const x=kinds[k];
+  EXAM={si:SI,name:x[1],max:x[2],list:L,units:k===2&&ids.length===all.length?'المنهج كاملًا':ids.length>6?`${cnt(ids.length,'درس','دروس','درسًا')} (${ids[0]} – ${ids[ids.length-1]})`:'الدروس '+ids.join('، ')};nav('#/'+SI+'/exam/go')};
  units()}
 function examGo(){if(!EXAM||EXAM.si!==SI)return examSetup();
- quizPage('exam',EXAM.name,SUBJ[SI][1],EXAM.list.map(q=>Object.assign({},q)),`${cnt(EXAM.list.length,'سؤال','أسئلة','سؤالًا')} من: ${EXAM.units}. في النهاية تظهر درجتك من ${EXAM.max}.`);VIEW.scale=EXAM.max}
+ quizPage('exam',EXAM.name,SUBJ[SI][1],EXAM.list.map(q=>Object.assign({},q)),`${cnt(EXAM.list.length,'سؤال','أسئلة','سؤالًا')} من: ${EXAM.units}. في الأسئلة المكتوبة اكتب إجابتك على ورقة ثم صحّحها بنفسك. في النهاية تظهر درجتك من ${EXAM.max}.`);VIEW.scale=EXAM.max}
+
+/* شكل الامتحان النهائي لكل مادة (من امتحان نهاية الفصل الثاني 2025/2026) */
+const EXAM_FORMAT={
+ 'ريض 152':'<ul><li>المدة ساعتان، والدرجة 60.</li><li>السؤال الأول (20): 10 أسئلة اختيار من متعدد.</li><li>السؤال الثاني (20): 7 فراغات تكملها بالناتج.</li><li>السؤال الثالث (20): 5 مسائل تحلها بالخطوات (4 درجات لكل مسألة).</li><li>الأسئلة كلها من الإحداثيات وحساب المثلثات والدائرة.</li></ul>',
+ 'فيز 102':'<ul><li>المدة ساعة ونصف، و26 سؤالًا.</li><li>الأسئلة 1–20: اختيار من متعدد.</li><li>الأسئلة 21–26: مسائل حسابية (4 درجات) وقراءة منحنيات (درجتان).</li><li>المسائل من: معادلات الحركة، والتسارع، وقانون نيوتن الثاني (مثل الشد في حبل مصعد).</li></ul>',
+ 'كيم 102':'<ul><li>المدة ساعة ونصف، وخمسة أسئلة.</li><li>الأول: 6 أسئلة اختيار (منها أسئلة على جدول دوري).</li><li>الثاني: شكل (مثل التحليل الكهربائي للماء)، وحساب الكتلة الذرية المتوسطة، وتعليلات.</li><li>الثالث: أكمل جداول تسمية المركبات الأيونية والتساهمية، وجدول الجسيمات، والمصطلحات.</li><li>الرابع: موازنة المعادلات، والمعادلة الأيونية الكاملة والنهائية.</li><li>الخامس: مسائل المول (الكتلة وعدد أفوجادرو).</li></ul>',
+ 'حيا 102':'<ul><li>المدة ساعة ونصف.</li><li>الأول (30): 10 أسئلة اختيار + 5 صح أو خطأ.</li><li>الثاني (10): اكتب اسم العضو (الجهاز التناسلي).</li><li>الثالث (10): رتّب مراحل تضاعف الفيروس في دورة التحلل.</li><li>الرابع (10): شكل الجنين والأغشية: سمِّ الأجزاء واذكر وظائفها.</li></ul>',
+ 'عرب 102':'<ul><li>المدة ساعتان.</li><li>الإنتاج الكتابي (30): قصة أو نص سردي لا يتجاوز 150 كلمة.</li><li>النص المقرر (35): أسئلة فهم ومعجم وبلاغة (جناس، سجع، طباق) ومؤشرات السرد ومشتقات.</li><li>النص الخارجي (35): أبيات لم تدرسها: الغرض والعنوان والأساليب والمشتقات (صفة مشبهة، صيغة مبالغة، اسم مفعول) والمصدر.</li></ul>',
+ 'انج 102':'<ul><li>Two hours.</li><li>Listening (20): true / false about a conversation.</li><li>Reading (30): multiple choice (10), true / false (10), reference words such as <i>It, They, This</i> (10).</li><li>Use of English (20): grammar choices (10) and vocabulary in context (10).</li><li>Writing (30): 150–200 words (e.g. a blog post or a newspaper article). Marked on task, organisation, vocabulary and grammar (7.5 each).</li></ul>',
+ 'دين 302':'<ul><li>المدة ساعتان.</li><li>الأول (18): صح أو خطأ.</li><li>الثاني (12): اختيار من متعدد.</li><li>الثالث (15): المفهوم المناسب للتعريف، واستخراج الأدب من النص، وتمييز (ضابط، وسيلة، سبب، أثر، نوع).</li><li>الرابع (15): إكمال الآيات، والاستدلال بنص، والتعليل، ومعاني الكلمات (سورة الكهف 42–44).</li></ul>',
+ 'اجا 102':'<ul><li>المدة ساعتان.</li><li>الأول (20): اختيار من متعدد + قراءة نص وأسئلة عليه.</li><li>الثاني (12): صح أو خطأ.</li><li>الثالث (16): وضّح وعلّل.</li><li>الرابع (12): خريطة العالم: اكتب اسم الدولة المشار إليها بالرقم.</li></ul>'
+};
 const nav=h=>{location.hash=h};
 
 /* ---------------- بعد الإجابة ---------------- */
