@@ -108,8 +108,9 @@ function grades(pre){SI=-1;CUR='';const G=DONE._grades||(DONE._grades={});let ci
   document.querySelectorAll('#gf input').forEach(i=>i.oninput=()=>{let x=i.value===''?'':Math.max(0,Math.min(+i.dataset.max,+i.value));v[i.dataset.k]=x;save();calc()});calc()}
  function calc(){const c=SUBJ[ci][0],sci=isSci(c),v=G[c],n=k=>v[k]===''?null:+v[k];
   if(n('e1')==null||n('e2')==null||n('cw')==null){document.getElementById('gr').innerHTML='<p class="sub">اكتب درجات الامتحانين والأعمال لترى النتيجة.</p>';return}
-  const sem=(n('e1')+n('e2')+n('cw'))/100*40,lab=sci?(n('lab')||0):0,finMax=sci?40:60;
-  let h=`<div class="gbig">أعمال الفصل: <b>${fx2(sem)}</b> من 40</div>`;
+  /* أعمال الفصل تُقرَّب لأقرب نصف درجة (مثال: 39.8 ← 40) */
+  const raw=(n('e1')+n('e2')+n('cw'))/100*40,sem=Math.round(raw*2)/2,lab=sci?(n('lab')||0):0,finMax=sci?40:60;
+  let h=`<div class="gbig">أعمال الفصل: <b>${fx2(sem)}</b> من 40</div>${raw!==sem?`<p class="sub">(${fx2(raw)} قبل التقريب لأقرب نصف درجة)</p>`:''}`;
   if(n('fin')!=null){const t=sem+lab+n('fin');h+=`<div class="gbig">المجموع النهائي: <b>${fx2(t)}</b> من 100</div>`}
   else{const have=sem+lab;h+=`<p class="sub">معك الآن ${fx2(have)} من 100${sci?' (مع العملي)':''}. لتحصل على:</p><table><tr><th>المجموع</th><th>تحتاج في النهائي${sci?' (النظري)':''}</th></tr>${[95,90,80,70,60,50].map(T=>{const need=T-have;
    return `<tr><td>${T}</td><td>${need<=0?'✔ مضمون':need>finMax?'غير ممكن':`<b>${fx2(need)}</b> من ${finMax} (${Math.round(need/finMax*100)}%)`}</td></tr>`}).join('')}</table>`}
