@@ -42,6 +42,7 @@ function home(){
  <input id="find" class="find" type="search" placeholder="ابحث عن درس… (مثال: المصفوفات، الإشاعة، البكتيريا)" oninput="find(this.value)">
  <div id="found"></div>
  ${last&&last.h?`<a class="resume" href="${last.h}">أكمل من حيث توقفت: <b>${last.t}</b></a>`:''}
+ <a class="resume" href="#/grades">🧮 حاسبة الدرجات: كم أحتاج في الامتحان النهائي؟</a>
  <div class="grid">${SUBJ.map((s,i)=>{const S=SUBJECTS[s[0]];let n=0,d=0;if(S)S.units.forEach(u=>u.lessons.forEach(([id])=>{if(S.lessons[id]&&S.lessons[id].cards){n++;if(DONE[s[0]+':'+id])d++}}));
   return `<a class="card" href="#/${i}"><span class="e">${s[2]}</span><b>${s[1]}</b><small>${s[0]}${n?` • ${d}/${n} درس`:''}</small>${n?`<span class="bar"><i style="width:${d/n*100}%"></i></span>`:''}</a>`}).join('')}</div>
  <p class="foot">📱 ثبّت الموقع على جوالك: من قائمة المتصفح اختر «إضافة إلى الشاشة الرئيسية»، ويعمل بعدها حتى بدون إنترنت.</p>
@@ -56,7 +57,7 @@ function find(v){const out=document.getElementById('found');v=norm(v.trim());if(
 /* ---------------- صفحة المادة ---------------- */
 function list(){const sj=SUBJ[SI],wrong=(DONE._wrong||[]).filter(k=>k.startsWith(CUR+'|')).length;
  go(`${back('#/',tr('كل المواد','All subjects'))}<h1 class="h1">${sj[2]} ${sj[1]} <small>${CUR}</small></h1>
- <div class="acts"><a class="act" href="#/${SI}/final">${tr('اختبار شامل للمادة','Practice exam')}</a>${wrong?`<a class="act" href="#/${SI}/review">${tr('راجع أخطائي','Review my mistakes')} (${wrong})</a>`:''}</div>`+
+ <div class="acts"><a class="act" href="#/${SI}/exam">📝 ${tr('استعد لامتحان','Prepare for an exam')}</a><a class="act" href="#/${SI}/final">${tr('اختبار شامل للمادة','Practice exam')}</a><a class="act" href="#/grades/${SI}">🧮 ${tr('حاسبة الدرجات','Grade calculator')}</a>${wrong?`<a class="act" href="#/${SI}/review">${tr('راجع أخطائي','Review my mistakes')} (${wrong})</a>`:''}</div>`+
  UNITS.map((u,ui)=>`<section class="unit"><h2>${u.name}</h2>
   ${u.lessons.map(([id,t])=>has(id)?`<a class="li" href="#/${SI}/${id}"><span class="n">${id}</span><span class="t">${t}</span>${simOf(id)?'<span class="chip-i">🧪 تفاعلي</span>':''}${DONE[key(id)]?'<span class="ok">✓</span>':''}</a>`
    :`<div class="li off"><span class="n">${id}</span><span class="t">${t}</span><small>${tr('قريبًا','Coming soon')}</small></div>`).join('')}
@@ -85,16 +86,70 @@ function lesson(id,tab){const L=LESSONS[id];if(!has(id))return list();VIEW={id,t
 function quizPage(id,h,sub,list,note){VIEW={id};
  go(`${back('#/'+SI,SUBJ[SI][1])}<h1 class="h1">${h} <small>${sub}</small></h1>${note?`<p class="sub">${note}</p>`:''}`+(list.length?quizHTML(list):`<p class="sub">${tr('لا توجد أسئلة هنا الآن.','No questions here right now.')}</p>`))}
 
+/* ---------------- نظام الدرجات في البحرين ----------------
+   أعمال الفصل 40: الامتحان الأول (من 25) + الامتحان الثاني (من 25) + الأعمال (من 50) = 100 ← تُحوَّل إلى 40
+   الامتحان النهائي 60، وفي الفيزياء والكيمياء والأحياء: نظري 40 + عملي 20 */
+const SCI=['فيز 102','كيم 102','حيا 102'];
+const isSci=c=>SCI.includes(c);
+
+/* حاسبة الدرجات */
+function grades(pre){SI=-1;CUR='';const G=DONE._grades||(DONE._grades={});let ci=pre!=null&&SUBJ[pre]?pre:0;
+ go(`${back('#/','الرئيسية')}<h1 class="h1">🧮 حاسبة الدرجات <small>كم أحتاج في النهائي؟</small></h1>
+ <p class="sub">اكتب درجاتك، وستعرف مجموعك الحالي والدرجة التي تحتاجها في الامتحان النهائي. تُحفظ درجاتك على جهازك فقط.</p>
+ <div class="gcalc"><label>المادة <select id="gs">${SUBJ.map((s,i)=>`<option value="${i}"${i===ci?' selected':''}>${s[1]}</option>`).join('')}</select></label><div id="gf"></div><div id="gr"></div></div>`);
+ const gs=document.getElementById('gs');gs.onchange=()=>{ci=+gs.value;form()};
+ function form(){const c=SUBJ[ci][0],sci=isSci(c),v=G[c]||(G[c]={e1:'',e2:'',cw:'',fin:'',lab:sci?20:''});
+  const f=(k,l,max,ph)=>`<label>${l} <small>(من ${max})</small><input type="number" min="0" max="${max}" step="0.5" data-k="${k}" data-max="${max}" value="${v[k]}" placeholder="${ph||''}"></label>`;
+  document.getElementById('gf').innerHTML=`<fieldset><legend>أعمال الفصل (40)</legend>${f('e1','الامتحان الأول',25)}${f('e2','الامتحان الثاني',25)}${f('cw','الأعمال والمشاركة والمشاريع',50,'إن لم تعرفها ضع تقديرك')}</fieldset>
+   <fieldset><legend>النهائي (60)</legend>${sci?f('lab','العملي',20)+f('fin','الامتحان النهائي (النظري)',40,'اتركه فارغًا إن لم تختبر بعد'):f('fin','الامتحان النهائي',60,'اتركه فارغًا إن لم تختبر بعد')}</fieldset>`;
+  document.querySelectorAll('#gf input').forEach(i=>i.oninput=()=>{let x=i.value===''?'':Math.max(0,Math.min(+i.dataset.max,+i.value));v[i.dataset.k]=x;save();calc()});calc()}
+ function calc(){const c=SUBJ[ci][0],sci=isSci(c),v=G[c],n=k=>v[k]===''?null:+v[k];
+  if(n('e1')==null||n('e2')==null||n('cw')==null){document.getElementById('gr').innerHTML='<p class="sub">اكتب درجات الامتحانين والأعمال لترى النتيجة.</p>';return}
+  const sem=(n('e1')+n('e2')+n('cw'))/100*40,lab=sci?(n('lab')||0):0,finMax=sci?40:60;
+  let h=`<div class="gbig">أعمال الفصل: <b>${fx2(sem)}</b> من 40</div>`;
+  if(n('fin')!=null){const t=sem+lab+n('fin');h+=`<div class="gbig">المجموع النهائي: <b>${fx2(t)}</b> من 100</div>`}
+  else{const have=sem+lab;h+=`<p class="sub">معك الآن ${fx2(have)} من 100${sci?' (مع العملي)':''}. لتحصل على:</p><table><tr><th>المجموع</th><th>تحتاج في النهائي${sci?' (النظري)':''}</th></tr>${[95,90,80,70,60,50].map(T=>{const need=T-have;
+   return `<tr><td>${T}</td><td>${need<=0?'✔ مضمون':need>finMax?'غير ممكن':`<b>${fx2(need)}</b> من ${finMax} (${Math.round(need/finMax*100)}%)`}</td></tr>`}).join('')}</table>`}
+  document.getElementById('gr').innerHTML=h}
+ form()}
+const fx2=v=>String(Math.round(v*100)/100);
+
+/* الاستعداد لامتحان: يختار الطالب الامتحان والفصول التي حددها المعلم */
+let EXAM=null;
+function examSetup(){const sj=SUBJ[SI],sci=isSci(CUR),n=UNITS.length,half=Math.ceil(n/2);
+ const kinds=[['1','الامتحان الأول',25,15,UNITS.map((_,i)=>i<half)],['2','الامتحان الثاني',25,15,UNITS.map((_,i)=>i>=half)],['f',sci?'الامتحان النهائي (النظري)':'الامتحان النهائي',sci?40:60,30,UNITS.map(()=>true)]];
+ let k=0;
+ go(`${back('#/'+SI,sj[1])}<h1 class="h1">📝 استعد لامتحان <small>${sj[1]}</small></h1>
+ <p class="sub">اختر الامتحان، ثم حدد الفصول التي قال معلمك إنها مقررة. ستحصل على اختبار تدريبي من هذه الفصول فقط، ونتيجتك محسوبة من درجة الامتحان الحقيقية.</p>
+ <div class="seg" id="ek">${kinds.map((x,i)=>`<button class="sbtn${i===0?' on':''}" data-i="${i}" type="button">${x[1]} <small>(من ${x[2]})</small></button>`).join('')}</div>
+ <div class="ex-units" id="eu"></div><button class="btn" id="eg">ابدأ الاختبار التدريبي</button><p class="sub" id="en"></p>`);
+ const eu=document.getElementById('eu'),en=document.getElementById('en');
+ function units(){const sel=kinds[k][4];eu.innerHTML=UNITS.map((u,i)=>`<label class="chk"><input type="checkbox" data-i="${i}"${sel[i]?' checked':''}> ${u.name}</label>`).join('');eu.querySelectorAll('input').forEach(c=>c.onchange=count);count()}
+ function pick(){return [...eu.querySelectorAll('input')].filter(c=>c.checked).map(c=>+c.dataset.i)}
+ function pool(us){return us.flatMap(ui=>{const u=UNITS[ui];return (u.test||[]).concat(u.lessons.flatMap(([id])=>qsOf(CUR,id)))})}
+ function count(){const p=pool(pick()).length;en.textContent=p?`في هذه الفصول ${p} سؤالًا، وسيأتيك ${Math.min(p,kinds[k][3])} منها عشوائيًا.`:'اختر فصلًا واحدًا على الأقل.'}
+ document.querySelectorAll('#ek .sbtn').forEach(b=>b.onclick=()=>{k=+b.dataset.i;document.querySelectorAll('#ek .sbtn').forEach(x=>x.classList.toggle('on',x===b));units()});
+ document.getElementById('eg').onclick=()=>{const us=pick(),p=pool(us);if(!p.length)return;const x=kinds[k];
+  EXAM={si:SI,name:x[1],max:x[2],list:shuf(p).slice(0,x[3]),units:us.map(i=>UNITS[i].name.split(':')[0]).join('، ')};nav('#/'+SI+'/exam/go')};
+ units()}
+function examGo(){if(!EXAM||EXAM.si!==SI)return examSetup();
+ quizPage('exam',EXAM.name,SUBJ[SI][1],EXAM.list.map(q=>Object.assign({},q)),`${EXAM.list.length} سؤالًا من: ${EXAM.units}. في النهاية تظهر درجتك من ${EXAM.max}.`);VIEW.scale=EXAM.max}
+const nav=h=>{location.hash=h};
+
 /* ---------------- بعد الإجابة ---------------- */
 function onAnswer(it,ok){if(!it.k)return;const w=new Set(DONE._wrong||[]);ok?w.delete(it.k):w.add(it.k);DONE._wrong=[...w];save()}
-function quizDone(c,n){if(VIEW.id&&!/^(final|review)$/.test(VIEW.id)&&c/n>=0.6){DONE[key(VIEW.id)]=1;save()}}
+function quizDone(c,n){
+ if(VIEW.scale){const s=document.getElementById('score'),m=Math.round(c/n*VIEW.scale*2)/2;if(s)s.insertAdjacentHTML('afterbegin',`<div class="gbig">درجتك التقديرية: <b>${m}</b> من ${VIEW.scale}</div>`);return}
+ if(VIEW.id&&!/^(final|review|exam)$/.test(VIEW.id)&&c/n>=0.6){DONE[key(VIEW.id)]=1;save()}}
 function retry(){route()}
 
 /* ---------------- التوجيه ---------------- */
 function route(){const p=decodeURIComponent(location.hash.replace(/^#\/?/,'')).split('/').filter(Boolean);
+ if(p[0]==='grades')return grades(p[1]!=null?+p[1]:null);
  if(!p.length||!setSubject(+p[0]))return home();
  const [, a, b]=p;
  if(!a)return list();
+ if(a==='exam')return b==='go'?examGo():examSetup();
  if(a==='final'){const all=UNITS.flatMap(u=>u.lessons.flatMap(([id])=>qsOf(CUR,id)));return quizPage('final',tr('اختبار شامل','Practice exam'),SUBJ[SI][1],shuf(all).slice(0,25),tr('25 سؤالًا من كل دروس المادة، بترتيب عشوائي — مثل الامتحان النهائي.','25 random questions from all lessons, like the final exam.'))}
  if(a==='review'){const l=(DONE._wrong||[]).filter(k=>k.startsWith(CUR+'|')).map(byKey).filter(Boolean);return quizPage('review',tr('راجع أخطائي','Review my mistakes'),SUBJ[SI][1],shuf(l),tr('الأسئلة التي أخطأت فيها. عندما تجيب عن سؤال بشكل صحيح يُحذف من هذه القائمة.','Questions you got wrong. A question leaves this list when you answer it correctly.'))}
  if(/^T\d+$/.test(a)){const ui=+a.slice(1);if(UNITS[ui])return quizPage(a,tr('تقويم الفصل','Unit test'),UNITS[ui].name,unitQs(ui))}
