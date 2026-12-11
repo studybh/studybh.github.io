@@ -19,9 +19,11 @@ const has=id=>{const L=LESSONS[id];return !!(L&&L.cards&&L.cards.length)};
 const key=id=>CUR+':'+id;
 const title=id=>{for(const u of UNITS)for(const l of u.lessons)if(l[0]===id)return l[1]};
 const order=()=>UNITS.flatMap(u=>u.lessons.map(l=>l[0])).filter(has);
-const go=h=>{app.innerHTML=h;scrollTo(0,0)};
-const nav=h=>{location.hash=h};
-const back=(h,t)=>`<a class="back" href="${h}">→ ${t}</a>`;
+/* مادة باللغة الإنجليزية (lang:'en'): الصفحة من اليسار لليمين وبعناوين إنجليزية */
+const EN=()=>!!(CUR&&SUBJECTS[CUR]&&SUBJECTS[CUR].lang==='en');
+const tr=(ar,en)=>EN()?en:ar;
+const go=h=>{const en=EN();app.dir=en?'ltr':'rtl';app.lang=en?'en':'ar';app.innerHTML=h;scrollTo(0,0)};
+const back=(h,t)=>`<a class="back" href="${h}">${tr('→ '+t,'← '+t)}</a>`;
 const strip=s=>String(s).replace(/<[^>]+>/g,'');
 const norm=s=>strip(s).replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[ً-ْ]/g,'').toLowerCase();
 
@@ -33,7 +35,7 @@ function setSubject(i){if(SI===i)return true;const s=SUBJ[i];if(!s||!SUBJECTS[s[
 
 /* ---------------- الرئيسية ---------------- */
 function home(){
- const last=DONE._last;
+ SI=-1;CUR='';const last=DONE._last;
  go(`<h1 class="h1">الصف الأول الثانوي <small>الفصل الدراسي الثاني</small></h1>
  <p class="sub">كل درس فيه تلخيص وأسئلة، وفي نهاية كل فصل تقويم.</p>
  <input id="find" class="find" type="search" placeholder="ابحث عن درس… (مثال: المصفوفات، الإشاعة، البكتيريا)" oninput="find(this.value)">
@@ -51,12 +53,12 @@ function find(v){const out=document.getElementById('found');v=norm(v.trim());if(
 
 /* ---------------- صفحة المادة ---------------- */
 function list(){const sj=SUBJ[SI],wrong=(DONE._wrong||[]).filter(k=>k.startsWith(CUR+'|')).length;
- go(`${back('#/','كل المواد')}<h1 class="h1">${sj[2]} ${sj[1]} <small>${CUR}</small></h1>
- <div class="acts"><a class="act" href="#/${SI}/final">اختبار شامل للمادة</a>${wrong?`<a class="act" href="#/${SI}/review">راجع أخطائي (${wrong})</a>`:''}</div>`+
+ go(`${back('#/',tr('كل المواد','All subjects'))}<h1 class="h1">${sj[2]} ${sj[1]} <small>${CUR}</small></h1>
+ <div class="acts"><a class="act" href="#/${SI}/final">${tr('اختبار شامل للمادة','Practice exam')}</a>${wrong?`<a class="act" href="#/${SI}/review">${tr('راجع أخطائي','Review my mistakes')} (${wrong})</a>`:''}</div>`+
  UNITS.map((u,ui)=>`<section class="unit"><h2>${u.name}</h2>
-  ${u.lessons.map(([id,t])=>has(id)?`<a class="li" href="#/${SI}/${id}"><span class="n">${id}</span><span class="t">${t}</span>${DONE[key(id)]?'<span class="ok" title="أنجزت هذا الدرس">✓</span>':''}</a>`
-   :`<div class="li off"><span class="n">${id}</span><span class="t">${t}</span><small>قريبًا</small></div>`).join('')}
-  ${unitQs(ui).length>=4?`<a class="li test" href="#/${SI}/T${ui}"><span class="n">✎</span><span class="t">تقويم الفصل</span>${DONE[key('T'+ui)]?'<span class="ok">✓</span>':''}</a>`:''}
+  ${u.lessons.map(([id,t])=>has(id)?`<a class="li" href="#/${SI}/${id}"><span class="n">${id}</span><span class="t">${t}</span>${DONE[key(id)]?'<span class="ok">✓</span>':''}</a>`
+   :`<div class="li off"><span class="n">${id}</span><span class="t">${t}</span><small>${tr('قريبًا','Coming soon')}</small></div>`).join('')}
+  ${unitQs(ui).length>=4?`<a class="li test" href="#/${SI}/T${ui}"><span class="n">✎</span><span class="t">${tr('تقويم الفصل','Unit test')}</span>${DONE[key('T'+ui)]?'<span class="ok">✓</span>':''}</a>`:''}
  </section>`).join(''))}
 
 /* تقويم الفصل: الأسئلة المكتوبة للفصل + عينة من أسئلة دروسه */
@@ -68,17 +70,18 @@ function unitQs(ui){const u=UNITS[ui],own=(u.test||[]).map(q=>Object.assign({},q
 function lesson(id,tab){const L=LESSONS[id];if(!has(id))return list();VIEW={id,tab};
  const o=order(),i=o.indexOf(id),prev=o[i-1],next=o[i+1],base=`#/${SI}/${id}`;
  DONE._last={h:base,t:title(id)+' – '+SUBJ[SI][1]};save();
- go(`${back('#/'+SI,SUBJ[SI][1])}<h1 class="h1">${title(id)} <small>الدرس ${id}</small></h1>
- <div class="tabs"><a class="${tab!=='q'?'on':''}" href="${base}">التلخيص</a><a class="${tab==='q'?'on':''}" href="${base}/q">الأسئلة (${L.questions.length})</a></div>`+
+ const [pa,na]=EN()?['← ',' →']:['→ ',' ←'];
+ go(`${back('#/'+SI,SUBJ[SI][1])}<h1 class="h1">${title(id)} <small>${tr('الدرس','Lesson')} ${id}</small></h1>
+ <div class="tabs"><a class="${tab!=='q'?'on':''}" href="${base}">${tr('التلخيص','Summary')}</a><a class="${tab==='q'?'on':''}" href="${base}/q">${tr('الأسئلة','Questions')} (${L.questions.length})</a></div>`+
  (tab!=='q'
-  ?`${L.goals&&L.goals.length?`<div class="goals"><b>أهداف الدرس</b><ul>${L.goals.map(g=>`<li>${g}</li>`).join('')}</ul></div>`:''}
+  ?`${L.goals&&L.goals.length?`<div class="goals"><b>${tr('أهداف الدرس','Learning goals')}</b><ul>${L.goals.map(g=>`<li>${g}</li>`).join('')}</ul></div>`:''}
    <div class="sum">${L.cards.map(c=>`<section><h3>${c.title}</h3>${c.html}</section>`).join('')}</div>
-   <a class="btn" href="${base}/q">اختبر نفسك: ${L.questions.length} أسئلة</a>`
+   <a class="btn" href="${base}/q">${tr('اختبر نفسك: '+L.questions.length+' أسئلة','Test yourself: '+L.questions.length+' questions')}</a>`
   :quizHTML(shuf(qsOf(CUR,id))))+
- `<div class="pn">${prev?`<a href="#/${SI}/${prev}">→ ${title(prev)}</a>`:'<span></span>'}${next?`<a href="#/${SI}/${next}">${title(next)} ←</a>`:''}</div>`)}
+ `<div class="pn">${prev?`<a href="#/${SI}/${prev}">${pa}${title(prev)}</a>`:'<span></span>'}${next?`<a href="#/${SI}/${next}">${title(next)}${na}</a>`:''}</div>`)}
 
 function quizPage(id,h,sub,list,note){VIEW={id};
- go(`${back('#/'+SI,SUBJ[SI][1])}<h1 class="h1">${h} <small>${sub}</small></h1>${note?`<p class="sub">${note}</p>`:''}`+(list.length?quizHTML(list):'<p class="sub">لا توجد أسئلة هنا الآن.</p>'))}
+ go(`${back('#/'+SI,SUBJ[SI][1])}<h1 class="h1">${h} <small>${sub}</small></h1>${note?`<p class="sub">${note}</p>`:''}`+(list.length?quizHTML(list):`<p class="sub">${tr('لا توجد أسئلة هنا الآن.','No questions here right now.')}</p>`))}
 
 /* ---------------- بعد الإجابة ---------------- */
 function onAnswer(it,ok){if(!it.k)return;const w=new Set(DONE._wrong||[]);ok?w.delete(it.k):w.add(it.k);DONE._wrong=[...w];save()}
@@ -90,9 +93,9 @@ function route(){const p=decodeURIComponent(location.hash.replace(/^#\/?/,'')).s
  if(!p.length||!setSubject(+p[0]))return home();
  const [, a, b]=p;
  if(!a)return list();
- if(a==='final'){const all=UNITS.flatMap(u=>u.lessons.flatMap(([id])=>qsOf(CUR,id)));return quizPage('final','اختبار شامل',SUBJ[SI][1],shuf(all).slice(0,25),'25 سؤالًا من كل دروس المادة، بترتيب عشوائي — مثل الامتحان النهائي.')}
- if(a==='review'){const l=(DONE._wrong||[]).filter(k=>k.startsWith(CUR+'|')).map(byKey).filter(Boolean);return quizPage('review','راجع أخطائي',SUBJ[SI][1],shuf(l),'الأسئلة التي أخطأت فيها. عندما تجيب عن سؤال بشكل صحيح يُحذف من هذه القائمة.')}
- if(/^T\d+$/.test(a)){const ui=+a.slice(1);if(UNITS[ui])return quizPage(a,'تقويم الفصل',UNITS[ui].name,unitQs(ui))}
+ if(a==='final'){const all=UNITS.flatMap(u=>u.lessons.flatMap(([id])=>qsOf(CUR,id)));return quizPage('final',tr('اختبار شامل','Practice exam'),SUBJ[SI][1],shuf(all).slice(0,25),tr('25 سؤالًا من كل دروس المادة، بترتيب عشوائي — مثل الامتحان النهائي.','25 random questions from all lessons, like the final exam.'))}
+ if(a==='review'){const l=(DONE._wrong||[]).filter(k=>k.startsWith(CUR+'|')).map(byKey).filter(Boolean);return quizPage('review',tr('راجع أخطائي','Review my mistakes'),SUBJ[SI][1],shuf(l),tr('الأسئلة التي أخطأت فيها. عندما تجيب عن سؤال بشكل صحيح يُحذف من هذه القائمة.','Questions you got wrong. A question leaves this list when you answer it correctly.'))}
+ if(/^T\d+$/.test(a)){const ui=+a.slice(1);if(UNITS[ui])return quizPage(a,tr('تقويم الفصل','Unit test'),UNITS[ui].name,unitQs(ui))}
  return lesson(a,b)}
 addEventListener('hashchange',route);
 route();

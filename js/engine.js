@@ -33,8 +33,9 @@ function answer(qi,i){if(qi in QZ.ans)return;const it=QZ.list[qi],ok=i===it.answ
  if(typeof onAnswer==='function')onAnswer(it,ok);
  const el=document.getElementById('q'+qi),bs=el.querySelectorAll('.opt');
  bs.forEach((b,j)=>{b.disabled=true;if(j===it.answer)b.classList.add('right');else if(j===i)b.classList.add('wrong')});
- el.querySelector('.why').innerHTML=(ok?'<b>✔ صحيح.</b> ':'<b>✘ خطأ.</b> ')+(it.why||'');
+ const T=(a,e)=>typeof tr==='function'?tr(a,e):a;
+ el.querySelector('.why').innerHTML=(ok?`<b>✔ ${T('صحيح.','Correct.')}</b> `:`<b>✘ ${T('خطأ.','Wrong.')}</b> `)+(it.why||'');
  const n=Object.keys(QZ.ans).length;
  if(n===QZ.list.length){const c=Object.values(QZ.ans).filter(Boolean).length;
-  document.getElementById('score').innerHTML=`النتيجة: <b>${c} / ${n}</b> <button class="btn sm" onclick="retry()">أعد الأسئلة</button>`;
+  document.getElementById('score').innerHTML=`${T('النتيجة','Score')}: <b>${c} / ${n}</b> <button class="btn sm" onclick="retry()">${T('أعد الأسئلة','Try again')}</button>`;
   if(typeof quizDone==='function')quizDone(c,n)}}

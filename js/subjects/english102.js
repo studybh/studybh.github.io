@@ -4,10 +4,10 @@
    ملاحظة: قواعد كل وحدة لم تُضف بعد — أضفها في LESSONS['6.2'] ... عند التأكد من محتوى الكتاب. */
 {
 const U=[[6,'The Mystery of Dreams'],[7,'Creativity at Work'],[8,'Low-Tech Learning'],[9,'Worlds Within Worlds'],[10,'Crossing Cultures']];
-const UNITS=U.map(([n,t])=>({name:`Unit ${n}: ${t}`,lessons:[[`${n}.1`,'Reading & Vocabulary'],[`${n}.2`,'Grammar'],[`${n}.3`,'Writing Skills']],test:[]}));
+const UNITS=U.map(([n,t])=>({name:`Unit ${n}: ${t}`,lessons:[[`${n}.1`,`${t}: Reading & Vocabulary`],[`${n}.2`,`${t}: Grammar`],[`${n}.3`,`${t}: Writing Skills`]],test:[]}));
 
 const LESSONS={};
-const P=t=>`<div class="box" style="direction:ltr;text-align:left">${t}</div>`;
+const P=t=>`<div class="box">${t}</div>`;
 const V=(w,m)=>`<tr><td style="direction:ltr"><b>${w}</b></td><td>${m}</td></tr>`;
 
 LESSONS['6.1']={
@@ -101,5 +101,5 @@ const W={
 };
 U.forEach(([n])=>LESSONS[n+'.3']=W);
 
-SUBJECTS['انج 102']={units:UNITS,lessons:LESSONS};
+SUBJECTS['انج 102']={units:UNITS,lessons:LESSONS,lang:'en'}; /* lang:'en' = الصفحة من اليسار لليمين بعناوين إنجليزية */
 }
