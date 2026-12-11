@@ -30,6 +30,7 @@ function quizHTML(list){
   ${it.options.map((o,i)=>`<button class="opt" onclick="answer(${qi},${i})">${o}</button>`).join('')}<div class="why"></div></div>`).join('')}
   <div class="score" id="score"></div></div>`}
 function answer(qi,i){if(qi in QZ.ans)return;const it=QZ.list[qi],ok=i===it.answer;QZ.ans[qi]=ok;
+ if(typeof onAnswer==='function')onAnswer(it,ok);
  const el=document.getElementById('q'+qi),bs=el.querySelectorAll('.opt');
  bs.forEach((b,j)=>{b.disabled=true;if(j===it.answer)b.classList.add('right');else if(j===i)b.classList.add('wrong')});
  el.querySelector('.why').innerHTML=(ok?'<b>✔ صحيح.</b> ':'<b>✘ خطأ.</b> ')+(it.why||'');
