@@ -22,7 +22,8 @@ const order=()=>UNITS.flatMap(u=>u.lessons.map(l=>l[0])).filter(has);
 /* مادة باللغة الإنجليزية (lang:'en'): الصفحة من اليسار لليمين وبعناوين إنجليزية */
 const EN=()=>!!(CUR&&SUBJECTS[CUR]&&SUBJECTS[CUR].lang==='en');
 const tr=(ar,en)=>EN()?en:ar;
-const go=h=>{const en=EN();app.dir=en?'ltr':'rtl';app.lang=en?'en':'ar';app.innerHTML=h;scrollTo(0,0)};
+const go=h=>{const en=EN();if(window.simStop)simStop();app.dir=en?'ltr':'rtl';app.lang=en?'en':'ar';app.innerHTML=h;scrollTo(0,0);if(window.mountSims)mountSims(app)};
+const simOf=id=>typeof hasSim==='function'&&hasSim(CUR,id);
 const back=(h,t)=>`<a class="back" href="${h}">${tr('→ '+t,'← '+t)}</a>`;
 const strip=s=>String(s).replace(/<[^>]+>/g,'');
 const norm=s=>strip(s).replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[ً-ْ]/g,'').toLowerCase();
@@ -56,7 +57,7 @@ function list(){const sj=SUBJ[SI],wrong=(DONE._wrong||[]).filter(k=>k.startsWith
  go(`${back('#/',tr('كل المواد','All subjects'))}<h1 class="h1">${sj[2]} ${sj[1]} <small>${CUR}</small></h1>
  <div class="acts"><a class="act" href="#/${SI}/final">${tr('اختبار شامل للمادة','Practice exam')}</a>${wrong?`<a class="act" href="#/${SI}/review">${tr('راجع أخطائي','Review my mistakes')} (${wrong})</a>`:''}</div>`+
  UNITS.map((u,ui)=>`<section class="unit"><h2>${u.name}</h2>
-  ${u.lessons.map(([id,t])=>has(id)?`<a class="li" href="#/${SI}/${id}"><span class="n">${id}</span><span class="t">${t}</span>${DONE[key(id)]?'<span class="ok">✓</span>':''}</a>`
+  ${u.lessons.map(([id,t])=>has(id)?`<a class="li" href="#/${SI}/${id}"><span class="n">${id}</span><span class="t">${t}</span>${simOf(id)?'<span class="chip-i">🧪 تفاعلي</span>':''}${DONE[key(id)]?'<span class="ok">✓</span>':''}</a>`
    :`<div class="li off"><span class="n">${id}</span><span class="t">${t}</span><small>${tr('قريبًا','Coming soon')}</small></div>`).join('')}
   ${unitQs(ui).length>=4?`<a class="li test" href="#/${SI}/T${ui}"><span class="n">✎</span><span class="t">${tr('تقويم الفصل','Unit test')}</span>${DONE[key('T'+ui)]?'<span class="ok">✓</span>':''}</a>`:''}
  </section>`).join(''))}
@@ -75,7 +76,7 @@ function lesson(id,tab){const L=LESSONS[id];if(!has(id))return list();VIEW={id,t
  <div class="tabs"><a class="${tab!=='q'?'on':''}" href="${base}">${tr('التلخيص','Summary')}</a><a class="${tab==='q'?'on':''}" href="${base}/q">${tr('الأسئلة','Questions')} (${L.questions.length})</a></div>`+
  (tab!=='q'
   ?`${L.goals&&L.goals.length?`<div class="goals"><b>${tr('أهداف الدرس','Learning goals')}</b><ul>${L.goals.map(g=>`<li>${g}</li>`).join('')}</ul></div>`:''}
-   <div class="sum">${L.cards.map(c=>`<section><h3>${c.title}</h3>${c.html}</section>`).join('')}</div>
+   <div class="sum">${L.cards.map(c=>`<section><h3>${c.title}</h3>${c.html}</section>`).join('')}${simOf(id)?simsHTML(CUR,id):''}</div>
    <a class="btn" href="${base}/q">${tr('اختبر نفسك: '+L.questions.length+' أسئلة','Test yourself: '+L.questions.length+' questions')}</a>`
   :quizHTML(shuf(qsOf(CUR,id))))+
  `<div class="pn">${prev?`<a href="#/${SI}/${prev}">${pa}${title(prev)}</a>`:'<span></span>'}${next?`<a href="#/${SI}/${next}">${title(next)}${na}</a>`:''}</div>`)}
