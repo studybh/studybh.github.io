@@ -102,7 +102,8 @@ function grades(pre){SI=-1;CUR='';const G=DONE._grades||(DONE._grades={});let ci
  <div class="gcalc"><label>المادة <select id="gs">${SUBJ.map((s,i)=>`<option value="${i}"${i===ci?' selected':''}>${s[1]}</option>`).join('')}</select></label><div id="gf"></div><div id="gr"></div></div>`);
  const gs=document.getElementById('gs');gs.onchange=()=>{ci=+gs.value;form()};
  function form(){const c=SUBJ[ci][0],sci=isSci(c),v=G[c]||(G[c]={e1:'',e2:'',cw:'',fin:'',lab:sci?20:''});
-  const f=(k,l,max,ph)=>`<label>${l} <small>(من ${max})</small><input type="number" min="0" max="${max}" step="0.5" data-k="${k}" data-max="${max}" value="${v[k]}" placeholder="${ph||''}"></label>`;
+  /* ph = ملاحظة قصيرة تظهر تحت الخانة (لا داخلها، لأن الخانة ضيقة) */
+  const f=(k,l,max,ph)=>`<label>${l} <small>(من ${max})</small><input dir="ltr" type="number" min="0" max="${max}" step="0.5" data-k="${k}" data-max="${max}" value="${v[k]}" placeholder="0 – ${max}">${ph?`<span class="gh">${ph}</span>`:''}</label>`;
   document.getElementById('gf').innerHTML=`<fieldset><legend>أعمال الفصل (40)</legend>${f('e1','الامتحان الأول',25)}${f('e2','الامتحان الثاني',25)}${f('cw','الأعمال والمشاركة والمشاريع',50,'إن لم تعرفها ضع تقديرك')}</fieldset>
    <fieldset><legend>النهائي (60)</legend>${sci?f('lab','العملي',20)+f('fin','الامتحان النهائي (النظري)',40,'اتركه فارغًا إن لم تختبر بعد'):f('fin','الامتحان النهائي',60,'اتركه فارغًا إن لم تختبر بعد')}</fieldset>`;
   /* لا تتجاوز الدرجة حدها الأعلى ولا تقل عن صفر: نصحح الرقم في الخانة نفسها */
