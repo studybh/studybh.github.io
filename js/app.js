@@ -105,7 +105,8 @@ function grades(pre){SI=-1;CUR='';const G=DONE._grades||(DONE._grades={});let ci
   const f=(k,l,max,ph)=>`<label>${l} <small>(من ${max})</small><input type="number" min="0" max="${max}" step="0.5" data-k="${k}" data-max="${max}" value="${v[k]}" placeholder="${ph||''}"></label>`;
   document.getElementById('gf').innerHTML=`<fieldset><legend>أعمال الفصل (40)</legend>${f('e1','الامتحان الأول',25)}${f('e2','الامتحان الثاني',25)}${f('cw','الأعمال والمشاركة والمشاريع',50,'إن لم تعرفها ضع تقديرك')}</fieldset>
    <fieldset><legend>النهائي (60)</legend>${sci?f('lab','العملي',20)+f('fin','الامتحان النهائي (النظري)',40,'اتركه فارغًا إن لم تختبر بعد'):f('fin','الامتحان النهائي',60,'اتركه فارغًا إن لم تختبر بعد')}</fieldset>`;
-  document.querySelectorAll('#gf input').forEach(i=>i.oninput=()=>{let x=i.value===''?'':Math.max(0,Math.min(+i.dataset.max,+i.value));v[i.dataset.k]=x;save();calc()});calc()}
+  /* لا تتجاوز الدرجة حدها الأعلى ولا تقل عن صفر: نصحح الرقم في الخانة نفسها */
+  document.querySelectorAll('#gf input').forEach(i=>i.oninput=()=>{let x=i.value===''?'':Math.max(0,Math.min(+i.dataset.max,+i.value));if(x!==''&&String(x)!==i.value)i.value=x;i.classList.toggle('capped',x!==''&&+i.dataset.max===x);v[i.dataset.k]=x;save();calc()});calc()}
  function calc(){const c=SUBJ[ci][0],sci=isSci(c),v=G[c],n=k=>v[k]===''?null:+v[k];
   if(n('e1')==null||n('e2')==null||n('cw')==null){document.getElementById('gr').innerHTML='<p class="sub">اكتب درجات الامتحانين والأعمال لترى النتيجة.</p>';return}
   /* أعمال الفصل تُقرَّب لأقرب نصف درجة (مثال: 39.8 ← 40) */
