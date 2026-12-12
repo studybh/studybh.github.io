@@ -60,7 +60,22 @@ const order=()=>UNITS.flatMap(u=>u.lessons.map(l=>l[0])).filter(has);
 /* مادة باللغة الإنجليزية (lang:'en'): الصفحة من اليسار لليمين وبعناوين إنجليزية */
 const EN=()=>!!(CUR&&SUBJECTS[CUR]&&SUBJECTS[CUR].lang==='en');
 const tr=(ar,en)=>EN()?en:ar;
-const go=h=>{const en=EN();if(window.simStop)simStop();app.dir=en?'ltr':'rtl';app.lang=en?'en':'ar';app.innerHTML=h;scrollTo(0,0);if(window.mountSims)mountSims(app)};
+const go=h=>{const en=EN();if(window.simStop)simStop();app.dir=en?'ltr':'rtl';app.lang=en?'en':'ar';app.innerHTML=h;scrollTo(0,0);if(window.mountSims)mountSims(app);bidi(app)};
+/* اتجاه النص المختلط: داخل الصفحة العربية نعزل كل معادلة أو رمز أو كلمة إنجليزية لتُقرأ من اليسار لليمين
+   (وإلا قد يقلب المتصفح ترتيبها: إشارة السالب تنتقل للطرف الآخر، والوحدة تنفصل عن الرقم...)
+   وفي الصفحة الإنجليزية نعزل الكلمات العربية لتُقرأ من اليمين. يعمل أيضًا على أي محتوى يُضاف لاحقًا (الإجابات، التجارب) */
+const BIDI_A='A-Za-z0-9\\u0370-\\u03FF\\u2080-\\u209C\\u2070-\\u207F\\u00B2\\u00B3\\u00B9\\u00B0\\u00B5\\u221A\\u221E\\u2206\\u2113\\u1D2C-\\u1D6A',
+ BIDI_O=' =+\\-\\u2212\\u00D7\\u00F7/\\u00B7*()\\[\\]^.,:%\'\\u2032\\u2192\\u2190\\u21CC\\u27E8\\u27E9|<>\\u2264\\u2265\\u2248\\u2260\\u00B1_;&',
+ BIDI_LTR=new RegExp(`[\\-\\u2212+(]?[${BIDI_A}](?:[${BIDI_A}${BIDI_O}]*[${BIDI_A})\\]\\u27E9])?`,'g'),
+ BIDI_NEED=/[A-Za-zͰ-Ͽ=+\-−×÷/·^→⇌<>≤≥≈≠±₀-ₜ⁰-ⁿ²³¹]/,
+ BIDI_RTL=/[؀-ۿ](?:[؀-ۿ\s0-9،؛«»()\-]*[؀-ۿ])?/g,
+ BIDI_SKIP='.m,.mat,[dir],.bd,.simout,canvas,svg,script,style,select,option,textarea,input,code,pre';
+function bidi(root){const rtl=app.dir==='rtl',rx=rtl?BIDI_LTR:BIDI_RTL,tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),L=[];let n;
+ while(n=tw.nextNode()){const p=n.parentElement;if(!p||p.closest(BIDI_SKIP)&&p.closest(BIDI_SKIP)!==app)continue;rx.lastIndex=0;if(rx.test(n.data))L.push(n)}
+ for(const t of L){const s=t.data,f=document.createDocumentFragment();let i=0;rx.lastIndex=0;let m,hit=false;
+  while(m=rx.exec(s)){const w=m[0];if(rtl&&!BIDI_NEED.test(w))continue;hit=true;if(m.index>i)f.append(s.slice(i,m.index));const b=document.createElement('span');b.className='bd';b.dir=rtl?'ltr':'rtl';b.textContent=w;f.append(b);i=m.index+w.length}
+  if(!hit)continue;if(i<s.length)f.append(s.slice(i));t.replaceWith(f)}}
+new MutationObserver(ms=>{for(const m of ms)for(const nd of m.addedNodes)if(nd.nodeType===1&&!nd.classList.contains('bd')&&nd.isConnected)bidi(nd)}).observe(app,{childList:true,subtree:true});
 const simOf=id=>typeof hasSim==='function'&&hasSim(CUR,id);
 const back=(h,t)=>`<a class="back" href="${h}">${tr('→ '+t,'← '+t)}</a>`;
 const strip=s=>String(s).replace(/<[^>]+>/g,'');
