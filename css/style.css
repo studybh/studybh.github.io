@@ -26,6 +26,7 @@ b,strong{font-weight:700}
 a.li:hover{border-color:var(--p)}
 .li .n{min-width:40px;color:var(--p);font-weight:700}.li .t{flex:1}.li .ok{color:var(--ok);font-weight:800}
 .li.off{opacity:.55}.li.off small{color:var(--mut)}
+.card.off{opacity:.55;cursor:default}.card.off small{color:var(--mut)}
 .li.test{background:var(--pl);border-color:transparent;font-weight:700}
 
 /* صفحة الدرس */

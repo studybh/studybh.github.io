@@ -12,7 +12,22 @@
 
 /* مواد الصف الأول الثانوي – الفصل الدراسي الثاني (توحيد المسارات)
    حسب خطط المحتوى الدراسي لوزارة التربية والتعليم 2025/2026 */
-const SUBJ=[['ريض 152','الرياضيات 2','➗'],['فيز 102','الفيزياء 1','⚛️'],['كيم 102','الكيمياء 1','🧪'],['حيا 102','الأحياء 1','🧬'],['عرب 102','اللغة العربية','📚'],['انج 102','English','🔤'],['دين 302','التربية الإسلامية','🕌'],['اجا 102','الجغرافيا الاقتصادية','🌍'],['قصد 101','التربية الاقتصادية','💰']];
+/* [الرمز، الاسم، الرمز التعبيري، الصف/المسار]
+   g10 = الأول الثانوي (مقفل حتى الفصل الثاني) | 12 = مشترك بين مساري الثالث الثانوي | pm = فيز ريض | cb = كيم حيا
+   لا تغيّر ترتيب العناصر الموجودة (الروابط وتقدم الطلاب مرتبطة برقم المادة)، وأضف الجديد في النهاية */
+const SUBJ=[['ريض 152','الرياضيات 2','➗','g10'],['فيز 102','الفيزياء 1','⚛️','g10'],['كيم 102','الكيمياء 1','🧪','g10'],['حيا 102','الأحياء 1','🧬','g10'],['عرب 102','اللغة العربية','📚','g10'],['انج 102','English','🔤','g10'],['دين 302','التربية الإسلامية','🕌','g10'],['اجا 102','الجغرافيا الاقتصادية','🌍','g10'],['قصد 101','التربية الاقتصادية','💰','g10'],
+ /* الصف الثالث الثانوي – الفصل الدراسي الأول */
+ ['ريض 364','الرياضيات 5 – ريض 364','📐','12'],['ريض 365','الرياضيات 5 – ريض 365','🧭','pm'],['فيز 312','الفيزياء 4','⚡','pm'],['كيم 317','الكيمياء 4','🧪','pm'],
+ ['فيز 311','الفيزياء 4','⚡','cb'],['كيم 315','الكيمياء 4','🧪','cb'],['حيا 316','الأحياء 4','🧬','cb'],
+ ['دين 301','السلوك الاجتماعي في الإسلام','🕌','12'],['عرب 301','اللغة العربية 5','📚','12'],['انج 301','English – General Skills','🔤','12'],['اجا 103','تاريخ العالم الحديث والمعاصر','🏛️','12'],
+ ['وطن 201','التربية للمواطنة وحقوق الإنسان','🇧🇭','pm'],['وطن 301','التربية للمواطنة','🇧🇭','cb'],['فنو 211','الرسم والتلوين','🎨','pm']];
+
+/* الصفوف والمسارات التي تظهر في الصفحة الرئيسية */
+const TRACKS={pm:{grade:'الصف الثالث الثانوي',name:'مسار فيزياء ورياضيات',sem:'الفصل الدراسي الأول',e:'⚡'},cb:{grade:'الصف الثالث الثانوي',name:'مسار كيمياء وأحياء',sem:'الفصل الدراسي الأول',e:'🧬'}};
+const LOCKED={g10:'الصف الأول الثانوي يُفتح في الفصل الدراسي الثاني'};
+const TRK=()=>TRACKS[DONE._track]?DONE._track:'';
+const inTrack=s=>!!TRK()&&(s[3]===TRK()||s[3]==='12');
+const mine=()=>SUBJ.map((s,i)=>[s,i]).filter(([s])=>inTrack(s));
 
 let SI=-1,CUR='',UNITS=[],LESSONS={},VIEW={};
 const has=id=>{const L=LESSONS[id];return !!(L&&L.cards&&L.cards.length)};
@@ -35,24 +50,34 @@ const wsOf=(c,id)=>((typeof WRITTEN!=='undefined'&&WRITTEN[c]&&WRITTEN[c][id])||
 const allOf=(c,id)=>shuf(qsOf(c,id)).concat(wsOf(c,id));
 const byKey=k=>{const [c,id,i]=k.split('|');const L=SUBJECTS[c]&&SUBJECTS[c].lessons[id];return L&&L.questions[i]?Object.assign({},L.questions[i],{k}):null};
 
-function setSubject(i){if(SI===i)return true;const s=SUBJ[i];if(!s||!SUBJECTS[s[0]])return false;SI=i;CUR=s[0];UNITS=SUBJECTS[CUR].units;LESSONS=SUBJECTS[CUR].lessons;return true}
+function setSubject(i){if(SI===i)return true;const s=SUBJ[i];if(!s||!SUBJECTS[s[0]]||LOCKED[s[3]])return false;SI=i;CUR=s[0];UNITS=SUBJECTS[CUR].units;LESSONS=SUBJECTS[CUR].lessons;return true}
 
 /* ---------------- الرئيسية ---------------- */
+/* اختيار الصف والمسار (يُحفظ على جهاز الطالب) */
+function pickTrack(){SI=-1;CUR='';
+ go(`<h1 class="h1">أهلًا بك في StudyBH 👋 <small>اختر صفك ومسارك</small></h1>
+ <p class="sub">كل درس فيه تلخيص وأسئلة، وفي نهاية كل فصل تقويم. يمكنك تغيير اختيارك في أي وقت.</p>
+ <div class="grid">${Object.entries(TRACKS).map(([k,t])=>`<a class="card" href="#/track/${k}"><span class="e">${t.e}</span><b>${t.grade}</b><small>${t.name} • ${t.sem}</small></a>`).join('')}
+ <div class="card off"><span class="e">🔒</span><b>الصف الأول الثانوي</b><small>${LOCKED.g10}</small></div></div>
+ <p class="foot">المحتوى مكتوب بأسلوبنا ويتبع خطة المحتوى الدراسي الرسمية لوزارة التربية والتعليم – مملكة البحرين.</p>`)}
+
 function home(){
- SI=-1;CUR='';const last=DONE._last;
- go(`<h1 class="h1">الصف الأول الثانوي <small>الفصل الدراسي الثاني</small></h1>
- <p class="sub">كل درس فيه تلخيص وأسئلة، وفي نهاية كل فصل تقويم.</p>
- <input id="find" class="find" type="search" placeholder="ابحث عن درس… (مثال: المصفوفات، الإشاعة، البكتيريا)" oninput="find(this.value)">
+ if(!TRK())return pickTrack();
+ SI=-1;CUR='';const T=TRACKS[TRK()],last=DONE._last,li=last&&last.h?+String(last.h).split('/')[1]:NaN,lastOk=last&&last.h&&SUBJ[li]&&inTrack(SUBJ[li]);
+ go(`<h1 class="h1">${T.grade} <small>${T.name} • ${T.sem}</small></h1>
+ <p class="sub">كل درس فيه تلخيص وأسئلة، وفي نهاية كل فصل تقويم. <a href="#/track">تغيير الصف أو المسار</a></p>
+ <input id="find" class="find" type="search" placeholder="ابحث عن درس… (مثال: النهايات، الأحماض، المتجهات)" oninput="find(this.value)">
  <div id="found"></div>
- ${last&&last.h?`<a class="resume" href="${last.h}">أكمل من حيث توقفت: <b>${last.t}</b></a>`:''}
+ ${lastOk?`<a class="resume" href="${last.h}">أكمل من حيث توقفت: <b>${last.t}</b></a>`:''}
  <a class="resume" href="#/grades">🧮 حاسبة الدرجات: كم أحتاج في الامتحان النهائي؟</a>
- <div class="grid">${SUBJ.map((s,i)=>{const S=SUBJECTS[s[0]];let n=0,d=0;if(S)S.units.forEach(u=>u.lessons.forEach(([id])=>{if(S.lessons[id]&&S.lessons[id].cards){n++;if(DONE[s[0]+':'+id])d++}}));
+ <div class="grid">${mine().map(([s,i])=>{const S=SUBJECTS[s[0]];let n=0,d=0;if(S)S.units.forEach(u=>u.lessons.forEach(([id])=>{if(S.lessons[id]&&S.lessons[id].cards){n++;if(DONE[s[0]+':'+id])d++}}));
+  if(!n)return `<div class="card off"><span class="e">${s[2]}</span><b>${s[1]}</b><small>${s[0]} • قريبًا</small></div>`;
   return `<a class="card" href="#/${i}"><span class="e">${s[2]}</span><b>${s[1]}</b><small>${s[0]}${n?` • ${d}/${n} درس`:''}</small>${n?`<span class="bar"><i style="width:${d/n*100}%"></i></span>`:''}</a>`}).join('')}</div>
  <p class="foot">📱 ثبّت الموقع على جوالك: من قائمة المتصفح اختر «إضافة إلى الشاشة الرئيسية»، ويعمل بعدها حتى بدون إنترنت.</p>
  <p class="foot">المحتوى مكتوب بأسلوبنا ويتبع خطة المحتوى الدراسي الرسمية لوزارة التربية والتعليم – مملكة البحرين.</p>`)}
 
 function find(v){const out=document.getElementById('found');v=norm(v.trim());if(v.length<2){out.innerHTML='';return}
- const res=[];SUBJ.forEach((s,i)=>{const S=SUBJECTS[s[0]];if(!S)return;S.units.forEach(u=>u.lessons.forEach(([id,t])=>{const L=S.lessons[id];if(!L||!L.cards)return;
+ const res=[];mine().forEach(([s,i])=>{const S=SUBJECTS[s[0]];if(!S)return;S.units.forEach(u=>u.lessons.forEach(([id,t])=>{const L=S.lessons[id];if(!L||!L.cards)return;
   const inT=norm(t).includes(v),inC=!inT&&L.cards.some(c=>norm(c.title+' '+c.html).includes(v));if(inT||inC)res.push([inT?0:1,i,id,t,s[1]])}))});
  res.sort((a,b)=>a[0]-b[0]);
  out.innerHTML=res.length?`<div class="results">${res.slice(0,12).map(r=>`<a class="li" href="#/${r[1]}/${r[2]}"><span class="n">${r[2]}</span><span class="t">${r[3]}</span><small>${r[4]}</small></a>`).join('')}</div>`:'<p class="sub">لا توجد نتائج.</p>'}
@@ -92,14 +117,14 @@ function quizPage(id,h,sub,list,note){VIEW={id};
 /* ---------------- نظام الدرجات في البحرين ----------------
    أعمال الفصل 40: الامتحان الأول (من 25) + الامتحان الثاني (من 25) + الأعمال (من 50) = 100 ← تُحوَّل إلى 40
    الامتحان النهائي 60، وفي الفيزياء والكيمياء والأحياء: نظري 40 + عملي 20 */
-const SCI=['فيز 102','كيم 102','حيا 102'];
+const SCI=['فيز 102','كيم 102','حيا 102','فيز 311','فيز 312','كيم 315','كيم 317','حيا 316'];
 const isSci=c=>SCI.includes(c);
 
 /* حاسبة الدرجات */
-function grades(pre){SI=-1;CUR='';const G=DONE._grades||(DONE._grades={});let ci=pre!=null&&SUBJ[pre]?pre:0;
+function grades(pre){if(!TRK())return pickTrack();SI=-1;CUR='';const G=DONE._grades||(DONE._grades={}),MS=mine();let ci=pre!=null&&MS.some(([,i])=>i===pre)?pre:MS[0][1];
  go(`${back('#/','الرئيسية')}<h1 class="h1">🧮 حاسبة الدرجات <small>كم أحتاج في النهائي؟</small></h1>
  <p class="sub">اكتب درجاتك، وستعرف مجموعك الحالي والدرجة التي تحتاجها في الامتحان النهائي. تُحفظ درجاتك على جهازك فقط.</p>
- <div class="gcalc"><label>المادة <select id="gs">${SUBJ.map((s,i)=>`<option value="${i}"${i===ci?' selected':''}>${s[1]}</option>`).join('')}</select></label><div id="gf"></div><div id="gr"></div></div>`);
+ <div class="gcalc"><label>المادة <select id="gs">${MS.map(([s,i])=>`<option value="${i}"${i===ci?' selected':''}>${s[1]}</option>`).join('')}</select></label><div id="gf"></div><div id="gr"></div></div>`);
  const gs=document.getElementById('gs');gs.onchange=()=>{ci=+gs.value;form()};
  function form(){const c=SUBJ[ci][0],sci=isSci(c),v=G[c]||(G[c]={e1:'',e2:'',cw:'',fin:'',lab:sci?20:''});
   /* ph = ملاحظة قصيرة تظهر تحت الخانة (لا داخلها، لأن الخانة ضيقة) */
@@ -181,6 +206,7 @@ function retry(){route()}
 
 /* ---------------- التوجيه ---------------- */
 function route(){const p=decodeURIComponent(location.hash.replace(/^#\/?/,'')).split('/').filter(Boolean);
+ if(p[0]==='track'){if(TRACKS[p[1]])DONE._track=p[1];else delete DONE._track;save();return nav('#/')}
  if(p[0]==='grades')return grades(p[1]!=null?+p[1]:null);
  if(!p.length||!setSubject(+p[0]))return home();
  const [, a, b]=p;
