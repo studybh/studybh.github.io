@@ -170,3 +170,4 @@ a{color:inherit;text-decoration:none}
 details.fmt{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:10px 0}
 details.fmt summary{cursor:pointer;font-weight:800;color:var(--p)}details.fmt ul{margin:8px 0;padding-inline-start:20px;line-height:1.9}
 .gcalc .gh{flex-basis:100%;font-size:.82rem;color:var(--mut);margin-top:-2px}
+details.more{background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:10px 14px;margin:16px 0}details.more summary{cursor:pointer;font-weight:800;color:var(--p)}details.more .grid{margin-top:12px}

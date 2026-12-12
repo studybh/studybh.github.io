@@ -28,6 +28,12 @@ const LOCKED={g10:'الصف الأول الثانوي يُفتح في الفصل
 const TRK=()=>TRACKS[DONE._track]?DONE._track:'';
 const inTrack=s=>!!TRK()&&(s[3]===TRK()||s[3]==='12');
 const mine=()=>SUBJ.map((s,i)=>[s,i]).filter(([s])=>inTrack(s));
+/* مواد المسار الآخر: لمن عنده تحسين أو إعادة مادة من المسار الآخر (المواد المشتركة لا تتكرر) */
+const other=()=>SUBJ.map((s,i)=>[s,i]).filter(([s])=>!!TRK()&&!!TRACKS[s[3]]&&s[3]!==TRK());
+const usable=s=>!!s&&!LOCKED[s[3]]&&(s[3]==='12'||!!TRACKS[s[3]]);
+const card=([s,i])=>{const S=SUBJECTS[s[0]];let n=0,d=0;if(S)S.units.forEach(u=>u.lessons.forEach(([id])=>{if(S.lessons[id]&&S.lessons[id].cards){n++;if(DONE[s[0]+':'+id])d++}}));
+ if(!n)return `<div class="card off"><span class="e">${s[2]}</span><b>${s[1]}</b><small>${s[0]} • قريبًا</small></div>`;
+ return `<a class="card" href="#/${i}"><span class="e">${s[2]}</span><b>${s[1]}</b><small>${s[0]} • ${d}/${n} درس</small><span class="bar"><i style="width:${d/n*100}%"></i></span></a>`};
 
 let SI=-1,CUR='',UNITS=[],LESSONS={},VIEW={};
 const has=id=>{const L=LESSONS[id];return !!(L&&L.cards&&L.cards.length)};
@@ -63,21 +69,20 @@ function pickTrack(){SI=-1;CUR='';
 
 function home(){
  if(!TRK())return pickTrack();
- SI=-1;CUR='';const T=TRACKS[TRK()],last=DONE._last,li=last&&last.h?+String(last.h).split('/')[1]:NaN,lastOk=last&&last.h&&SUBJ[li]&&inTrack(SUBJ[li]);
+ SI=-1;CUR='';const T=TRACKS[TRK()],last=DONE._last,li=last&&last.h?+String(last.h).split('/')[1]:NaN,lastOk=last&&last.h&&usable(SUBJ[li]);
  go(`<h1 class="h1">${T.grade} <small>${T.name} • ${T.sem}</small></h1>
  <p class="sub">كل درس فيه تلخيص وأسئلة، وفي نهاية كل فصل تقويم. <a href="#/track">تغيير الصف أو المسار</a></p>
  <input id="find" class="find" type="search" placeholder="ابحث عن درس… (مثال: النهايات، الأحماض، المتجهات)" oninput="find(this.value)">
  <div id="found"></div>
  ${lastOk?`<a class="resume" href="${last.h}">أكمل من حيث توقفت: <b>${last.t}</b></a>`:''}
  <a class="resume" href="#/grades">🧮 حاسبة الدرجات: كم أحتاج في الامتحان النهائي؟</a>
- <div class="grid">${mine().map(([s,i])=>{const S=SUBJECTS[s[0]];let n=0,d=0;if(S)S.units.forEach(u=>u.lessons.forEach(([id])=>{if(S.lessons[id]&&S.lessons[id].cards){n++;if(DONE[s[0]+':'+id])d++}}));
-  if(!n)return `<div class="card off"><span class="e">${s[2]}</span><b>${s[1]}</b><small>${s[0]} • قريبًا</small></div>`;
-  return `<a class="card" href="#/${i}"><span class="e">${s[2]}</span><b>${s[1]}</b><small>${s[0]}${n?` • ${d}/${n} درس`:''}</small>${n?`<span class="bar"><i style="width:${d/n*100}%"></i></span>`:''}</a>`}).join('')}</div>
+ <div class="grid">${mine().map(card).join('')}</div>
+ ${(()=>{const O=other(),k=O.length&&O[0][0][3];return O.length?`<details class="more"><summary>📚 مواد ${TRACKS[k].name} — لمن عنده تحسين أو إعادة مادة من المسار الآخر</summary><div class="grid">${O.map(card).join('')}</div></details>`:''})()}
  <p class="foot">📱 ثبّت الموقع على جوالك: من قائمة المتصفح اختر «إضافة إلى الشاشة الرئيسية»، ويعمل بعدها حتى بدون إنترنت.</p>
  <p class="foot">المحتوى مكتوب بأسلوبنا ويتبع خطة المحتوى الدراسي الرسمية لوزارة التربية والتعليم – مملكة البحرين.</p>`)}
 
 function find(v){const out=document.getElementById('found');v=norm(v.trim());if(v.length<2){out.innerHTML='';return}
- const res=[];mine().forEach(([s,i])=>{const S=SUBJECTS[s[0]];if(!S)return;S.units.forEach(u=>u.lessons.forEach(([id,t])=>{const L=S.lessons[id];if(!L||!L.cards)return;
+ const res=[];mine().concat(other()).forEach(([s,i])=>{const S=SUBJECTS[s[0]];if(!S)return;S.units.forEach(u=>u.lessons.forEach(([id,t])=>{const L=S.lessons[id];if(!L||!L.cards)return;
   const inT=norm(t).includes(v),inC=!inT&&L.cards.some(c=>norm(c.title+' '+c.html).includes(v));if(inT||inC)res.push([inT?0:1,i,id,t,s[1]])}))});
  res.sort((a,b)=>a[0]-b[0]);
  out.innerHTML=res.length?`<div class="results">${res.slice(0,12).map(r=>`<a class="li" href="#/${r[1]}/${r[2]}"><span class="n">${r[2]}</span><span class="t">${r[3]}</span><small>${r[4]}</small></a>`).join('')}</div>`:'<p class="sub">لا توجد نتائج.</p>'}
@@ -121,10 +126,10 @@ const SCI=['فيز 102','كيم 102','حيا 102','فيز 311','فيز 312','ك�
 const isSci=c=>SCI.includes(c);
 
 /* حاسبة الدرجات */
-function grades(pre){if(!TRK())return pickTrack();SI=-1;CUR='';const G=DONE._grades||(DONE._grades={}),MS=mine();let ci=pre!=null&&MS.some(([,i])=>i===pre)?pre:MS[0][1];
+function grades(pre){if(!TRK())return pickTrack();SI=-1;CUR='';const G=DONE._grades||(DONE._grades={}),MS=mine().concat(other());let ci=pre!=null&&MS.some(([,i])=>i===pre)?pre:MS[0][1];
  go(`${back('#/','الرئيسية')}<h1 class="h1">🧮 حاسبة الدرجات <small>كم أحتاج في النهائي؟</small></h1>
  <p class="sub">اكتب درجاتك، وستعرف مجموعك الحالي والدرجة التي تحتاجها في الامتحان النهائي. تُحفظ درجاتك على جهازك فقط.</p>
- <div class="gcalc"><label>المادة <select id="gs">${MS.map(([s,i])=>`<option value="${i}"${i===ci?' selected':''}>${s[1]}</option>`).join('')}</select></label><div id="gf"></div><div id="gr"></div></div>`);
+ <div class="gcalc"><label>المادة <select id="gs">${MS.map(([s,i])=>`<option value="${i}"${i===ci?' selected':''}>${s[1]} (${s[0]})${inTrack(s)?'':' – المسار الآخر'}</option>`).join('')}</select></label><div id="gf"></div><div id="gr"></div></div>`);
  const gs=document.getElementById('gs');gs.onchange=()=>{ci=+gs.value;form()};
  function form(){const c=SUBJ[ci][0],sci=isSci(c),v=G[c]||(G[c]={e1:'',e2:'',cw:'',fin:'',lab:sci?20:''});
   /* ph = ملاحظة قصيرة تظهر تحت الخانة (لا داخلها، لأن الخانة ضيقة) */
