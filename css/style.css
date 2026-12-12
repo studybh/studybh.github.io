@@ -173,3 +173,14 @@ details.fmt summary{cursor:pointer;font-weight:800;color:var(--p)}details.fmt ul
 /* التنقل: الصف ← الفصل ← المسار */
 .crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:.9rem;margin:0 0 14px;color:var(--mut)}.crumbs a{color:var(--p);text-decoration:none;font-weight:700;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px}.crumbs a:last-child{background:var(--p);color:#fff;border-color:var(--p)}.crumbs span{opacity:.6}
 .grp{font-size:1.05rem;margin:18px 0 8px}.card.dim{opacity:.7}.resume.calc{margin-top:16px}
+
+/* جداول التجارب: مربع بانيت و DNA */
+.pun,.dnab{overflow-x:auto;margin:10px 0}.dnab{direction:ltr}
+.ptab,.dtab{border-collapse:collapse;margin:0 auto;text-align:center}
+.ptab th,.ptab td,.dtab th,.dtab td{border:1px solid var(--line);padding:8px 10px}
+.ptab th{background:var(--pl);font-size:1.05rem;min-width:56px}
+.ptab td{min-width:90px;background:var(--card)}.ptab td b{display:block;font-size:1.15rem}.ptab td small{color:var(--mut)}
+.dtab th{background:var(--pl);font-size:.85rem;white-space:nowrap}
+.dtab td{font:600 1rem monospace;letter-spacing:2px;direction:ltr;background:var(--card)}
+.dtab td u{color:var(--acc);text-decoration-thickness:3px}
+.dtab td.st{color:#2e9e5b;font-weight:700}.dtab td.stp{color:var(--bad);font-weight:700}.dtab td.off{opacity:.35}

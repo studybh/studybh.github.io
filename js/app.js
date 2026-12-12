@@ -123,7 +123,7 @@ function find(v){const out=document.getElementById('found');v=norm(v.trim());if(
 function list(){const sj=SUBJ[SI],wrong=(DONE._wrong||[]).filter(k=>k.startsWith(CUR+'|')).length;
  const hp=PATH()&&mine().some(([,i])=>i===SI)?PATH():(Object.keys(PATHS).find(k=>PATHS[k].includes(sj[3]))||'');
  go(`${hp?crumbs(hp):back('#/','الرئيسية')}<h1 class="h1">${sj[2]} ${sj[1]} <small>${CUR}</small></h1>
- <div class="acts"><a class="act" href="#/${SI}/exam">📝 ${tr('استعد لامتحان','Prepare for an exam')}</a><a class="act" href="#/${SI}/final">${tr('اختبار شامل للمادة','Practice exam')}</a>${wrong?`<a class="act" href="#/${SI}/review">${tr('راجع أخطائي','Review my mistakes')} (${wrong})</a>`:''}</div>`+
+ <div class="acts"><a class="act" href="#/${SI}/exam">📝 ${tr('استعد لامتحان','Prepare for an exam')}</a><a class="act" href="#/${SI}/final">🎓 ${tr('النهائي التدريبي','Practice final exam')}</a>${wrong?`<a class="act" href="#/${SI}/review">${tr('راجع أخطائي','Review my mistakes')} (${wrong})</a>`:''}</div>`+
  UNITS.map((u,ui)=>`<section class="unit"><h2>${u.name}</h2>
   ${u.lessons.map(([id,t])=>has(id)?`<a class="li" href="#/${SI}/${id}"><span class="n">${id}</span><span class="t">${t}</span>${simOf(id)?'<span class="chip-i">🧪 تفاعلي</span>':''}${DONE[key(id)]?'<span class="ok">✓</span>':''}</a>`
    :`<div class="li off"><span class="n">${id}</span><span class="t">${t}</span><small>${tr('قريبًا','Coming soon')}</small></div>`).join('')}
@@ -221,6 +221,14 @@ function examSetup(){const sj=SUBJ[SI],sci=isSci(CUR);
  document.getElementById('eg').onclick=()=>{const ids=pick(),L=build(ids);if(!L.length)return;const x=kinds[k];
   EXAM={si:SI,name:x[1],max:x[2],list:L,units:k===2&&ids.length===all.length?'المنهج كاملًا':ids.length>6?`${cnt(ids.length,'درس','دروس','درسًا')} (${ids[0]} – ${ids[ids.length-1]})`:'الدروس '+ids.join('، ')};nav('#/'+SI+'/exam/go')};
  units()}
+/* النهائي التدريبي: كل دروس المادة، أسئلة اختيار + أسئلة مكتوبة (عرّف، علّل، احسب...) مثل الامتحان الحقيقي، والدرجة من درجة النهائي */
+function finalExam(){const sci=isSci(CUR),all=order(),max=sci?40:60,F=EXAM_FORMAT[CUR];
+ const pool=UNITS.flatMap(u=>(u.test||[]).map(q=>Object.assign({},q)).concat(u.lessons.map(l=>l[0]).filter(has).flatMap(id=>qsOf(CUR,id))));
+ const w=shuf(all.flatMap(id=>wsOf(CUR,id))),big=w.filter(q=>(q.m||2)>=10).slice(0,1),small=w.filter(q=>(q.m||2)<10);
+ const L=shuf(pool).slice(0,20).concat(small.slice(0,8-big.length),big);
+ quizPage('final',tr(sci?'الامتحان النهائي التدريبي (النظري)':'الامتحان النهائي التدريبي','Practice final exam'),SUBJ[SI][1],L,
+  tr(`من المنهج كاملًا: أسئلة اختيار، ثم أسئلة مكتوبة. في الأسئلة المكتوبة اكتب إجابتك على ورقة ثم صحّحها بنفسك. في النهاية تظهر درجتك من ${max}. كل مرة تأتيك أسئلة مختلفة.`,`Whole syllabus: multiple choice first, then written questions. Write your answers on paper and mark them yourself. Your score out of ${max} appears at the end. You get different questions every time.`)+(F?`<details class="fmt"><summary>📋 كيف يأتي الامتحان النهائي؟</summary>${F}</details>`:''));
+ VIEW.scale=max}
 function examGo(){if(!EXAM||EXAM.si!==SI)return examSetup();
  quizPage('exam',EXAM.name,SUBJ[SI][1],EXAM.list.map(q=>Object.assign({},q)),`${cnt(EXAM.list.length,'سؤال','أسئلة','سؤالًا')} من: ${EXAM.units}. في الأسئلة المكتوبة اكتب إجابتك على ورقة ثم صحّحها بنفسك. في النهاية تظهر درجتك من ${EXAM.max}.`);VIEW.scale=EXAM.max}
 
@@ -257,7 +265,7 @@ function route(){const p=decodeURIComponent(location.hash.replace(/^#\/?/,'')).s
  const [, a, b]=p;
  if(!a)return list();
  if(a==='exam')return b==='go'?examGo():examSetup();
- if(a==='final'){const all=UNITS.flatMap(u=>u.lessons.flatMap(([id])=>qsOf(CUR,id)));return quizPage('final',tr('اختبار شامل','Practice exam'),SUBJ[SI][1],shuf(all).slice(0,25),tr('25 سؤالًا من كل دروس المادة، بترتيب عشوائي — مثل الامتحان النهائي.','25 random questions from all lessons, like the final exam.'))}
+ if(a==='final')return finalExam();
  if(a==='review'){const l=(DONE._wrong||[]).filter(k=>k.startsWith(CUR+'|')).map(byKey).filter(Boolean);return quizPage('review',tr('راجع أخطائي','Review my mistakes'),SUBJ[SI][1],shuf(l),tr('الأسئلة التي أخطأت فيها. عندما تجيب عن سؤال بشكل صحيح يُحذف من هذه القائمة.','Questions you got wrong. A question leaves this list when you answer it correctly.'))}
  if(/^T\d+$/.test(a)){const ui=+a.slice(1);if(UNITS[ui])return quizPage(a,tr('تقويم الفصل','Unit test'),UNITS[ui].name,unitQs(ui))}
  return lesson(a,b)}
