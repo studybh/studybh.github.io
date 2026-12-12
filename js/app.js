@@ -22,15 +22,32 @@ const SUBJ=[['ريض 152','الرياضيات 2','➗','g10'],['فيز 102','ا�
  ['دين 301','السلوك الاجتماعي في الإسلام','🕌','12'],['عرب 301','اللغة العربية 5','📚','12'],['انج 301','English – General Skills','🔤','12'],['اجا 103','تاريخ العالم الحديث والمعاصر','🏛️','12'],
  ['وطن 201','التربية للمواطنة وحقوق الإنسان','🇧🇭','pm'],['وطن 301','التربية للمواطنة','🇧🇭','cb'],['فنو 211','الرسم والتلوين','🎨','pm']];
 
-/* الصفوف والمسارات التي تظهر في الصفحة الرئيسية */
-const TRACKS={pm:{grade:'الصف الثالث الثانوي',name:'مسار فيزياء ورياضيات',sem:'الفصل الدراسي الأول',e:'⚡'},cb:{grade:'الصف الثالث الثانوي',name:'مسار كيمياء وأحياء',sem:'الفصل الدراسي الأول',e:'🧬'}};
-const LOCKED={g10:'الصف الأول الثانوي يُفتح في الفصل الدراسي الثاني'};
-const TRK=()=>TRACKS[DONE._track]?DONE._track:'';
-const inTrack=s=>!!TRK()&&(s[3]===TRK()||s[3]==='12');
-const mine=()=>SUBJ.map((s,i)=>[s,i]).filter(([s])=>inTrack(s));
-/* مواد المسار الآخر: لمن عنده تحسين أو إعادة مادة من المسار الآخر (المواد المشتركة لا تتكرر) */
-const other=()=>SUBJ.map((s,i)=>[s,i]).filter(([s])=>!!TRK()&&!!TRACKS[s[3]]&&s[3]!==TRK());
-const usable=s=>!!s&&!LOCKED[s[3]]&&(s[3]==='12'||!!TRACKS[s[3]]);
+/* ---------------- الصفوف والفصول والمسارات ----------------
+   التنقل: الصف ← الفصل الدراسي ← المسار (الأول الثانوي توحيد مسارات بلا اختيار مسار)
+   المسار المختار يُحفظ في DONE._path بالشكل "الصف-الفصل-المسار"، مثل 12-1-cb أو 10-2 */
+const GRADES={'10':{n:'الصف الأول الثانوي',e:'1️⃣',note:'توحيد المسارات'},'11':{n:'الصف الثاني الثانوي',e:'2️⃣'},'12':{n:'الصف الثالث الثانوي',e:'3️⃣'}};
+const SEMS={'1':'الفصل الدراسي الأول','2':'الفصل الدراسي الثاني'};
+const STREAMS={pm:{n:'علمي – فيزياء ورياضيات',e:'⚡'},cb:{n:'علمي – كيمياء وأحياء',e:'🧬'},lit:{n:'أدبي',e:'📜'},com:{n:'تجاري',e:'💼'}};
+/* أي مواد تظهر لكل اختيار (حسب العمود الرابع في SUBJ) */
+const PATHS={'10-2':['g10'],'12-1-pm':['pm','12'],'12-1-cb':['cb','12']};
+const LOCKED={g10:'مغلق حاليًا – يُفتح لاحقًا'};
+if(!DONE._path&&(DONE._track==='pm'||DONE._track==='cb')){DONE._path='12-1-'+DONE._track;delete DONE._track;save()}
+const PATH=()=>PATHS[DONE._path]?DONE._path:'';
+const subjOf=p=>SUBJ.map((s,i)=>[s,i]).filter(([s])=>(PATHS[p]||[]).includes(s[3]));
+const mine=()=>subjOf(PATH());
+const nLessons=c=>{const S=SUBJECTS[c];let n=0;if(S)S.units.forEach(u=>u.lessons.forEach(([id])=>{if(S.lessons[id]&&S.lessons[id].cards)n++}));return n};
+/* هل يوجد محتوى جاهز لهذا الاختيار؟ (p قد يكون "12" أو "12-1" أو "12-1-cb") */
+const ready=p=>Object.keys(PATHS).some(k=>(k===p||k.startsWith(p+'-'))&&subjOf(k).some(([s])=>!LOCKED[s[3]]&&nLessons(s[0])));
+const locked=p=>Object.keys(PATHS).some(k=>(k===p||k.startsWith(p+'-'))&&subjOf(k).some(([s])=>LOCKED[s[3]]));
+const pathName=p=>{const [g,s,t]=p.split('-');return [GRADES[g]&&GRADES[g].n,SEMS[s],t?STREAMS[t].n:(g==='10'&&s?GRADES[g].note:'')].filter(Boolean).join(' • ')};
+const pathHref=p=>'#/g/'+p.split('-').join('/');
+/* شريط التنقل أعلى الصفحة: الرئيسية › الصف › الفصل › المسار */
+const crumbs=p=>{const a=p?p.split('-'):[],out=[`<a href="#/">🏠 الرئيسية</a>`];
+ if(a[0])out.push(`<a href="#/g/${a[0]}">${GRADES[a[0]].n}</a>`);
+ if(a[1])out.push(`<a href="#/g/${a[0]}/${a[1]}">${SEMS[a[1]]}</a>`);
+ if(a[2])out.push(`<a href="#/g/${a.join('/')}">${STREAMS[a[2]].n}</a>`);
+ return `<nav class="crumbs">${out.join('<span>›</span>')}</nav>`};
+const usable=s=>!!s&&!LOCKED[s[3]]&&!!nLessons(s[0]);
 const card=([s,i])=>{const S=SUBJECTS[s[0]];let n=0,d=0;if(S)S.units.forEach(u=>u.lessons.forEach(([id])=>{if(S.lessons[id]&&S.lessons[id].cards){n++;if(DONE[s[0]+':'+id])d++}}));
  if(!n)return `<div class="card off"><span class="e">${s[2]}</span><b>${s[1]}</b><small>${s[0]} • قريبًا</small></div>`;
  return `<a class="card" href="#/${i}"><span class="e">${s[2]}</span><b>${s[1]}</b><small>${s[0]} • ${d}/${n} درس</small><span class="bar"><i style="width:${d/n*100}%"></i></span></a>`};
@@ -60,37 +77,53 @@ function setSubject(i){if(SI===i)return true;const s=SUBJ[i];if(!s||!SUBJECTS[s[
 
 /* ---------------- الرئيسية ---------------- */
 /* اختيار الصف والمسار (يُحفظ على جهاز الطالب) */
-function pickTrack(){SI=-1;CUR='';
- go(`<h1 class="h1">أهلًا بك في StudyBH 👋 <small>اختر صفك ومسارك</small></h1>
- <p class="sub">كل درس فيه تلخيص وأسئلة، وفي نهاية كل فصل تقويم. يمكنك تغيير اختيارك في أي وقت.</p>
- <div class="grid">${Object.entries(TRACKS).map(([k,t])=>`<a class="card" href="#/track/${k}"><span class="e">${t.e}</span><b>${t.grade}</b><small>${t.name} • ${t.sem}</small></a>`).join('')}
- <div class="card off"><span class="e">🔒</span><b>الصف الأول الثانوي</b><small>${LOCKED.g10}</small></div></div>
- <p class="foot">المحتوى مكتوب بأسلوبنا ويتبع خطة المحتوى الدراسي الرسمية لوزارة التربية والتعليم – مملكة البحرين.</p>`)}
+const FOOT=`<p class="foot">📱 ثبّت الموقع على جوالك: من قائمة المتصفح اختر «إضافة إلى الشاشة الرئيسية»، ويعمل بعدها حتى بدون إنترنت.</p>
+ <p class="foot">المحتوى مكتوب بأسلوبنا ويتبع خطة المحتوى الدراسي الرسمية لوزارة التربية والتعليم – مملكة البحرين.</p>`;
+/* بطاقة اختيار (صف أو فصل أو مسار): تظهر باهتة إن لم يكن محتواها جاهزًا */
+const pick=(p,e,t,sub)=>ready(p)?`<a class="card" href="${pathHref(p)}"><span class="e">${e}</span><b>${t}</b>${sub?`<small>${sub}</small>`:''}</a>`
+ :`<div class="card off"><span class="e">${locked(p)?'🔒':e}</span><b>${t}</b><small>${locked(p)?LOCKED.g10:'قريبًا'}</small></div>`;
 
-function home(){
- if(!TRK())return pickTrack();
- SI=-1;CUR='';const T=TRACKS[TRK()],last=DONE._last,li=last&&last.h?+String(last.h).split('/')[1]:NaN,lastOk=last&&last.h&&usable(SUBJ[li]);
- go(`<h1 class="h1">${T.grade} <small>${T.name} • ${T.sem}</small></h1>
- <p class="sub">كل درس فيه تلخيص وأسئلة، وفي نهاية كل فصل تقويم. <a href="#/track">تغيير الصف أو المسار</a></p>
+/* الصفحة الأولى: اختيار الصف + حاسبة الدرجات */
+function home(){SI=-1;CUR='';const P=PATH(),last=DONE._last,li=last&&last.h?+String(last.h).split('/')[1]:NaN,lastOk=last&&last.h&&usable(SUBJ[li]);
+ go(`<h1 class="h1">أهلًا بك في StudyBH 👋 <small>اختر صفك</small></h1>
+ <p class="sub">كل درس فيه تلخيص وأسئلة، وفي نهاية كل فصل تقويم.</p>
+ ${P?`<a class="resume" href="${pathHref(P)}">📚 موادي: <b>${pathName(P)}</b></a>`:''}
+ ${lastOk?`<a class="resume" href="${last.h}">أكمل من حيث توقفت: <b>${last.t}</b></a>`:''}
+ <div class="grid">${Object.entries(GRADES).map(([g,G])=>`<a class="card${ready(g)?'':' dim'}" href="#/g/${g}"><span class="e">${G.e}</span><b>${G.n}</b><small>${G.note||(ready(g)?'':'قريبًا')}</small></a>`).join('')}</div>
+ <a class="resume calc" href="#/grades">🧮 حاسبة الدرجات: كم أحتاج في الامتحان النهائي؟</a>
+ ${FOOT}`)}
+
+/* اختيار الفصل الدراسي */
+function pickSem(g){SI=-1;CUR='';const G=GRADES[g];
+ go(`${crumbs(g)}<h1 class="h1">${G.e} ${G.n} <small>اختر الفصل الدراسي</small></h1>
+ <div class="grid">${Object.entries(SEMS).map(([s,n])=>pick(g+'-'+s,s==='1'?'📘':'📗',n,g==='10'?G.note:'')).join('')}</div>${FOOT}`)}
+
+/* اختيار المسار (الصف الثاني والثالث) */
+function pickStream(g,s){SI=-1;CUR='';const p=g+'-'+s;
+ go(`${crumbs(p)}<h1 class="h1">${GRADES[g].n} <small>${SEMS[s]} • اختر مسارك</small></h1>
+ <h2 class="grp">🔬 علمي</h2><div class="grid">${pick(p+'-pm','⚡','فيزياء ورياضيات','فيز ريض')}${pick(p+'-cb','🧬','كيمياء وأحياء','كيم حيا')}</div>
+ <h2 class="grp">مسارات أخرى</h2><div class="grid">${pick(p+'-lit','📜','أدبي')}${pick(p+'-com','💼','تجاري')}</div>${FOOT}`)}
+
+/* مواد الاختيار */
+function subjects(p){SI=-1;CUR='';
+ if(!ready(p))return go(`${crumbs(p)}<h1 class="h1">${pathName(p)}</h1><p class="sub">${locked(p)?'🔒 '+LOCKED.g10+'.':'المحتوى قريبًا إن شاء الله.'}</p>`);
+ DONE._path=p;save();
+ go(`${crumbs(p)}<h1 class="h1">${pathName(p).split(' • ')[0]} <small>${pathName(p).split(' • ').slice(1).join(' • ')}</small></h1>
  <input id="find" class="find" type="search" placeholder="ابحث عن درس… (مثال: النهايات، الأحماض، المتجهات)" oninput="find(this.value)">
  <div id="found"></div>
- ${lastOk?`<a class="resume" href="${last.h}">أكمل من حيث توقفت: <b>${last.t}</b></a>`:''}
- <a class="resume" href="#/grades">🧮 حاسبة الدرجات: كم أحتاج في الامتحان النهائي؟</a>
- <div class="grid">${mine().map(card).join('')}</div>
- ${(()=>{const O=other(),k=O.length&&O[0][0][3];return O.length?`<details class="more"><summary>📚 مواد ${TRACKS[k].name} — لمن عنده تحسين أو إعادة مادة من المسار الآخر</summary><div class="grid">${O.map(card).join('')}</div></details>`:''})()}
- <p class="foot">📱 ثبّت الموقع على جوالك: من قائمة المتصفح اختر «إضافة إلى الشاشة الرئيسية»، ويعمل بعدها حتى بدون إنترنت.</p>
- <p class="foot">المحتوى مكتوب بأسلوبنا ويتبع خطة المحتوى الدراسي الرسمية لوزارة التربية والتعليم – مملكة البحرين.</p>`)}
+ <div class="grid">${mine().map(card).join('')}</div>${FOOT}`)}
 
 function find(v){const out=document.getElementById('found');v=norm(v.trim());if(v.length<2){out.innerHTML='';return}
- const res=[];mine().concat(other()).forEach(([s,i])=>{const S=SUBJECTS[s[0]];if(!S)return;S.units.forEach(u=>u.lessons.forEach(([id,t])=>{const L=S.lessons[id];if(!L||!L.cards)return;
+ const res=[];mine().forEach(([s,i])=>{const S=SUBJECTS[s[0]];if(!S)return;S.units.forEach(u=>u.lessons.forEach(([id,t])=>{const L=S.lessons[id];if(!L||!L.cards)return;
   const inT=norm(t).includes(v),inC=!inT&&L.cards.some(c=>norm(c.title+' '+c.html).includes(v));if(inT||inC)res.push([inT?0:1,i,id,t,s[1]])}))});
  res.sort((a,b)=>a[0]-b[0]);
  out.innerHTML=res.length?`<div class="results">${res.slice(0,12).map(r=>`<a class="li" href="#/${r[1]}/${r[2]}"><span class="n">${r[2]}</span><span class="t">${r[3]}</span><small>${r[4]}</small></a>`).join('')}</div>`:'<p class="sub">لا توجد نتائج.</p>'}
 
 /* ---------------- صفحة المادة ---------------- */
 function list(){const sj=SUBJ[SI],wrong=(DONE._wrong||[]).filter(k=>k.startsWith(CUR+'|')).length;
- go(`${back('#/',tr('كل المواد','All subjects'))}<h1 class="h1">${sj[2]} ${sj[1]} <small>${CUR}</small></h1>
- <div class="acts"><a class="act" href="#/${SI}/exam">📝 ${tr('استعد لامتحان','Prepare for an exam')}</a><a class="act" href="#/${SI}/final">${tr('اختبار شامل للمادة','Practice exam')}</a><a class="act" href="#/grades/${SI}">🧮 ${tr('حاسبة الدرجات','Grade calculator')}</a>${wrong?`<a class="act" href="#/${SI}/review">${tr('راجع أخطائي','Review my mistakes')} (${wrong})</a>`:''}</div>`+
+ const hp=PATH()&&mine().some(([,i])=>i===SI)?PATH():(Object.keys(PATHS).find(k=>PATHS[k].includes(sj[3]))||'');
+ go(`${hp?crumbs(hp):back('#/','الرئيسية')}<h1 class="h1">${sj[2]} ${sj[1]} <small>${CUR}</small></h1>
+ <div class="acts"><a class="act" href="#/${SI}/exam">📝 ${tr('استعد لامتحان','Prepare for an exam')}</a><a class="act" href="#/${SI}/final">${tr('اختبار شامل للمادة','Practice exam')}</a>${wrong?`<a class="act" href="#/${SI}/review">${tr('راجع أخطائي','Review my mistakes')} (${wrong})</a>`:''}</div>`+
  UNITS.map((u,ui)=>`<section class="unit"><h2>${u.name}</h2>
   ${u.lessons.map(([id,t])=>has(id)?`<a class="li" href="#/${SI}/${id}"><span class="n">${id}</span><span class="t">${t}</span>${simOf(id)?'<span class="chip-i">🧪 تفاعلي</span>':''}${DONE[key(id)]?'<span class="ok">✓</span>':''}</a>`
    :`<div class="li off"><span class="n">${id}</span><span class="t">${t}</span><small>${tr('قريبًا','Coming soon')}</small></div>`).join('')}
@@ -126,10 +159,12 @@ const SCI=['فيز 102','كيم 102','حيا 102','فيز 311','فيز 312','ك�
 const isSci=c=>SCI.includes(c);
 
 /* حاسبة الدرجات */
-function grades(pre){if(!TRK())return pickTrack();SI=-1;CUR='';const G=DONE._grades||(DONE._grades={}),MS=mine().concat(other());let ci=pre!=null&&MS.some(([,i])=>i===pre)?pre:MS[0][1];
+/* مجموعات المواد في حاسبة الدرجات (حاسبة واحدة لكل الصفوف والمسارات) */
+const GGROUPS=[['12','الصف الثالث الثانوي – مواد مشتركة'],['pm','الصف الثالث الثانوي – علمي فيزياء ورياضيات'],['cb','الصف الثالث الثانوي – علمي كيمياء وأحياء'],['g10','الصف الأول الثانوي']];
+function grades(pre){SI=-1;CUR='';const G=DONE._grades||(DONE._grades={}),MS=SUBJ.map((s,i)=>[s,i]).filter(([s])=>usable(s)),my=mine().find(([s])=>usable(s));let ci=pre!=null&&MS.some(([,i])=>i===pre)?pre:(my||MS[0])[1];
  go(`${back('#/','الرئيسية')}<h1 class="h1">🧮 حاسبة الدرجات <small>كم أحتاج في النهائي؟</small></h1>
  <p class="sub">اكتب درجاتك، وستعرف مجموعك الحالي والدرجة التي تحتاجها في الامتحان النهائي. تُحفظ درجاتك على جهازك فقط.</p>
- <div class="gcalc"><label>المادة <select id="gs">${MS.map(([s,i])=>`<option value="${i}"${i===ci?' selected':''}>${s[1]} (${s[0]})${inTrack(s)?'':' – المسار الآخر'}</option>`).join('')}</select></label><div id="gf"></div><div id="gr"></div></div>`);
+ <div class="gcalc"><label>المادة <select id="gs">${GGROUPS.map(([tag,lab])=>{const L=MS.filter(([s])=>s[3]===tag);return L.length?`<optgroup label="${lab}">${L.map(([s,i])=>`<option value="${i}"${i===ci?' selected':''}>${s[1]} (${s[0]})</option>`).join('')}</optgroup>`:''}).join('')}</select></label><div id="gf"></div><div id="gr"></div></div>`);
  const gs=document.getElementById('gs');gs.onchange=()=>{ci=+gs.value;form()};
  function form(){const c=SUBJ[ci][0],sci=isSci(c),v=G[c]||(G[c]={e1:'',e2:'',cw:'',fin:'',lab:sci?20:''});
   /* ph = ملاحظة قصيرة تظهر تحت الخانة (لا داخلها، لأن الخانة ضيقة) */
@@ -211,7 +246,12 @@ function retry(){route()}
 
 /* ---------------- التوجيه ---------------- */
 function route(){const p=decodeURIComponent(location.hash.replace(/^#\/?/,'')).split('/').filter(Boolean);
- if(p[0]==='track'){if(TRACKS[p[1]])DONE._track=p[1];else delete DONE._track;save();return nav('#/')}
+ if(p[0]==='track')return nav(p[1]==='pm'||p[1]==='cb'?'#/g/12/1/'+p[1]:'#/');
+ if(p[0]==='g'){const [,g,s,k]=p;if(!GRADES[g])return nav('#/');SI=-1;CUR='';
+  if(!s||!SEMS[s])return pickSem(g);
+  if(g==='10')return subjects(g+'-'+s);
+  if(!k||!STREAMS[k])return pickStream(g,s);
+  return subjects([g,s,k].join('-'))}
  if(p[0]==='grades')return grades(p[1]!=null?+p[1]:null);
  if(!p.length||!setSubject(+p[0]))return home();
  const [, a, b]=p;
